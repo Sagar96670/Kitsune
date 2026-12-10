@@ -104,8 +104,10 @@ function extractSeasons(resource: any): any[] {
     Array.isArray(candidate) &&
     candidate.length > 0 &&
     (candidate[0]?.se !== undefined ||
+      candidate[0]?.season !== undefined ||
       Array.isArray(candidate[0]?.episodes) ||
-      candidate[0]?.maxEp !== undefined)
+      candidate[0]?.maxEp !== undefined ||
+      Array.isArray(candidate[0]?.resolutions))
   ) || [];
 }
 
