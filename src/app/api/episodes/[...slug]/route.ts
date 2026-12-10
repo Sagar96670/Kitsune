@@ -20,7 +20,7 @@ export async function GET(
       totalEpisodes: result.totalEpisodes,
       episodes: result.episodes,
       availableProviders: result.availableProviders,
-    }, { headers: { "Cache-Control": "no-store" } });
+    }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
   } catch (error: any) {
     return NextResponse.json({
       error: error?.message || "MovieBox episode lookup failed",
