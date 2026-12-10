@@ -70,6 +70,7 @@ const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
     sources,
     anilistID: Number(data.anilistId) || 0,
     malID: 0,
+    moviebox: data.moviebox,
   };
 };
 
