@@ -74,7 +74,7 @@ const Page = () => {
   const [downloadQuality, setDownloadQuality] = useState("");
   const [downloadLoading, setDownloadLoading] = useState(false);
   const [liked, setLiked] = useState(false);
-  const [selected, setSelected = useState(
+  const [selected, setSelected] = useState(
     bookmarks?.[0]?.status ? normalizeStatus(bookmarks[0].status) : "",
   );
 
