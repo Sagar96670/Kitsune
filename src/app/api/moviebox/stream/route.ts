@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     const detailPath = params.get("detail_path") || "";
     const se = Number(params.get("se") ?? 0);
     const ep = Number(params.get("ep") ?? 0);
+
     if (!subjectId || !detailPath || !Number.isInteger(se) || !Number.isInteger(ep)) {
       return NextResponse.json(
         { error: "subject_id, detail_path, se and ep are required", streams: [], subtitles: [] },
@@ -22,19 +23,21 @@ export async function GET(request: NextRequest) {
       se: String(se),
       ep: String(ep),
     });
+
     const [streamResponse, captionResponse] = await Promise.all([
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}?${query.toString()}`),
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`)
         .catch(() => ({ captions: [] })),
     ]);
 
+    // MovieBox API returns sources[] plus se/ep/has_resource at the root.
     const streamData = streamResponse?.data ?? streamResponse;
     const captionData = captionResponse?.data ?? captionResponse;
-    const rawStreams = Array.isArray(streamData?.streams)
-      ? streamData.streams
-      : Array.isArray(streamData?.sources) ? streamData.sources : [];
+    const rawStreams = Array.isArray(streamData?.sources)
+      ? streamData.sources
+      : Array.isArray(streamData?.streams) ? streamData.streams : [];
 
-    if (!rawStreams.length) {
+    if (streamData?.has_resource === false || !rawStreams.some((source: any) => source?.url)) {
       return NextResponse.json({
         streams: [],
         subtitles: [],
@@ -42,17 +45,21 @@ export async function GET(request: NextRequest) {
       }, { status: 404 });
     }
 
+    const resolvedSeason = Number(streamData?.se ?? streamData?.season ?? se);
+    const resolvedEpisode = Number(streamData?.ep ?? streamData?.episode ?? ep);
+
     const streams = rawStreams
       .filter((source: any) => source?.url)
       .map((source: any, index: number) => {
+        // The API reports resolution as e.g. "1080p"; its proxy accepts the same value.
         const quality = String(
-          source?.quality || source?.resolutions || source?.resolution || "Auto",
+          source?.resolution || source?.quality || source?.resolutions || "best",
         );
         const proxyParams = new URLSearchParams({
           subject_id: subjectId,
           detail_path: detailPath,
-          se: String(streamData?.season ?? se),
-          ep: String(streamData?.episode ?? ep),
+          se: String(resolvedSeason),
+          ep: String(resolvedEpisode),
           res: quality,
         });
         return {
@@ -71,17 +78,17 @@ export async function GET(request: NextRequest) {
     const subtitles = rawCaptions
       .filter((caption: any) => caption?.url)
       .map((caption: any) => {
-        const lang = String(caption?.language || caption?.lanName || caption?.lan || "Subtitle");
+        const lang = String(caption?.lan || caption?.language || caption?.lanName || "Subtitle");
         const captionParams = new URLSearchParams({
           subject_id: subjectId,
           detail_path: detailPath,
-          se: String(streamData?.season ?? se),
-          ep: String(streamData?.episode ?? ep),
+          se: String(resolvedSeason),
+          ep: String(resolvedEpisode),
           lang,
         });
         return {
           lang,
-          label: lang,
+          label: caption?.lanName || caption?.language || lang,
           url: `/api/moviebox/caption?${captionParams.toString()}`,
           default: false,
         };
@@ -89,15 +96,15 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       anilistId: 0,
-      episode: ep,
-      audio: "sub",
+      episode: resolvedEpisode,
+      audio: params.get("audio") === "dub" ? "dub" : "sub",
       streams,
       subtitles,
       intro: { start: 0, end: 0 },
       outro: { start: 0, end: 0 },
       headers: {},
-      resolvedSeason: streamData?.season ?? se,
-      resolvedEpisode: streamData?.episode ?? ep,
+      resolvedSeason,
+      resolvedEpisode,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     return NextResponse.json({
