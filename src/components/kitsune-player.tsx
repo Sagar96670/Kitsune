@@ -494,26 +494,99 @@ function KitsunePlayer({
         }),
       ],
       settings: [
-        // Quality selector inside the gear/settings panel.
+        // Switch between the language variants returned by MovieBox subject.dubs.
+        ...(episodeInfo?.moviebox?.languages?.length
+          ? [{
+              name: "moviebox-language",
+              width: 250,
+              html: "Language",
+              tooltip: episodeInfo.moviebox.languages.find((language) => language.isCurrent)?.name || "Original Audio",
+              selector: episodeInfo.moviebox.languages.map((language) => ({
+                html: language.name,
+                subjectId: language.subjectId,
+                detailPath: language.detailPath,
+                default: language.isCurrent,
+              })),
+              onSelect: async function(item: any) {
+                const moviebox = episodeInfo.moviebox;
+                if (!moviebox || !item.subjectId || !item.detailPath) return item.html || "Language";
+                if (String(item.subjectId) === moviebox.subjectId) return item.html || "Language";
+
+                try {
+                  const params = new URLSearchParams({
+                    subject_id: String(item.subjectId),
+                    detail_path: String(item.detailPath),
+                    se: String(moviebox.season),
+                    ep: String(moviebox.episode),
+                    audio: "sub",
+                  });
+                  const response = await fetch(`/api/moviebox/stream?${params.toString()}`, {
+                    cache: "no-store",
+                    headers: { Accept: "application/json" },
+                  });
+                  const data = await response.json();
+                  const available = Array.isArray(data?.streams) ? data.streams : [];
+                  if (!response.ok || !available.length) {
+                    art.notice.show = data?.error || "Selected language is not available for this episode";
+                    return item.html || "Language";
+                  }
+
+                  const qualityOptions = available.map((source: any, index: number) => ({
+                    html: String(source.quality || source.server || `Source ${index + 1}`),
+                    url: String(source.url || ""),
+                    default: index === 0,
+                  })).filter((source: any) => source.url);
+
+                  if (!qualityOptions.length) {
+                    art.notice.show = "No playable quality found for this language";
+                    return item.html || "Language";
+                  }
+
+                  await art.switchQuality(qualityOptions[0].url, qualityOptions[0].html);
+                  (art.setting as any).update({
+                    name: "moviebox-quality",
+                    html: "Quality",
+                    tooltip: qualityOptions[0].html,
+                    selector: qualityOptions,
+                    onSelect: function(quality: any) {
+                      if (quality.url) art.switchQuality(quality.url, quality.html || "Quality");
+                      return quality.html || "Quality";
+                    },
+                  });
+                  (art.setting as any).update({
+                    name: "moviebox-language",
+                    html: "Language",
+                    tooltip: item.html || "Language",
+                    selector: episodeInfo.moviebox?.languages?.map((language) => ({
+                      html: language.name,
+                      subjectId: language.subjectId,
+                      detailPath: language.detailPath,
+                      default: String(language.subjectId) === String(item.subjectId),
+                    })) || [],
+                  });
+                  return item.html || "Language";
+                } catch (error: any) {
+                  art.notice.show = error?.message || "Could not switch language";
+                  return item.html || "Language";
+                }
+              },
+            }]
+          : []),
+        // Quality selector stays in the gear menu and is refreshed after a language switch.
         ...(episodeInfo?.sources?.length
           ? [{
+              name: "moviebox-quality",
               width: 250,
               html: "Quality",
               tooltip: episodeInfo.sources[0]?.quality || episodeInfo.sources[0]?.server || "Auto",
               selector: episodeInfo.sources.map((source, index) => ({
                 html: source.quality || source.server || `Source ${index + 1}`,
-                url: buildStreamProxyUrl({
-                  url: source.url,
-                  referer: source.referer || episodeInfo?.headers?.Referer,
-                  headers: source.headers,
-                  playlistKey: source.playlist_key,
-                }),
+                url: source.url,
                 default: index === 0,
               })),
               onSelect: function(item: any) {
                 if (item.url && typeof item.url === "string") {
                   art.switchQuality(item.url, item.html || "Quality");
-                  return item.html || "Quality";
                 }
                 return item.html || "Quality";
               },
