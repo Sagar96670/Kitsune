@@ -5,16 +5,51 @@ export const MOVIEBOX_API_BASE_URL = (
   "https://moviebox-api-railway-test.antideploy.app"
 ).replace(/\/+$/, "");
 
-export async function movieboxGet<T = any>(path: string): Promise<T> {
-  const response = await fetch(
-    `${MOVIEBOX_API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`,
-    { cache: "no-store", redirect: "follow", headers: { Accept: "application/json" } },
-  );
-  if (!response.ok) {
-    const body = await response.text().catch(() => "");
-    throw new Error(`MovieBox API ${response.status}: ${body.slice(0, 300)}`);
+type MovieBoxCacheEntry = { expiresAt: number; value: unknown };
+const movieBoxCache = new Map<string, MovieBoxCacheEntry>();
+const movieBoxInflight = new Map<string, Promise<unknown>>();
+const MOVIEBOX_METADATA_TTL_MS = 5 * 60 * 1000;
+
+export async function movieboxGet<T = any>(path: string, timeoutMs = 12000): Promise<T> {
+  const url = `${MOVIEBOX_API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const cacheable = path.startsWith("/detail/") || path.startsWith("/search?");
+  const now = Date.now();
+
+  if (cacheable) {
+    const cached = movieBoxCache.get(url);
+    if (cached && cached.expiresAt > now) return cached.value as T;
+    const pending = movieBoxInflight.get(url);
+    if (pending) return pending as Promise<T>;
   }
-  return response.json() as Promise<T>;
+
+  const request = (async () => {
+    const response = await fetch(url, {
+      cache: "no-store",
+      redirect: "follow",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`MovieBox API ${response.status}: ${body.slice(0, 300)}`);
+    }
+    const value = await response.json();
+    if (cacheable) {
+      movieBoxCache.set(url, { value, expiresAt: Date.now() + MOVIEBOX_METADATA_TTL_MS });
+      if (movieBoxCache.size > 250) {
+        const oldestKey = movieBoxCache.keys().next().value;
+        if (oldestKey) movieBoxCache.delete(oldestKey);
+      }
+    }
+    return value;
+  })();
+
+  if (cacheable) movieBoxInflight.set(url, request);
+  try {
+    return await request as T;
+  } finally {
+    if (cacheable) movieBoxInflight.delete(url);
+  }
 }
 
 function cleanTitle(value: unknown): string {
@@ -148,27 +183,32 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
     ...(media.synonyms || []),
   ].filter((value): value is string => Boolean(value));
 
+  const searchTitles = Array.from(new Set(titles)).slice(0, 3);
+  const searchResults = await Promise.all(
+    searchTitles.map((title) =>
+      movieboxGet<any>(`/search?q=${encodeURIComponent(title)}&page=1`).catch(() => null),
+    ),
+  );
+
   let selected: any = null;
   let selectedScore = 0;
-
-  for (const title of titles) {
-    // This API returns normalized items: name, slug and subject_id.
-    const searchResult = await movieboxGet<any>(`/search?q=${encodeURIComponent(title)}&page=1`);
+  for (const searchResult of searchResults) {
     for (const item of getArray(searchResult)) {
       const candidate = item?.subject || item;
       const candidateTitle = candidate?.title || candidate?.name;
       const score = titleScore(candidateTitle, titles);
-      if ((candidate?.subject_id || candidate?.subjectId) &&
-          (candidate?.slug || candidate?.detail_path || candidate?.detailPath) &&
-          score > selectedScore) {
+      if (
+        (candidate?.subject_id || candidate?.subjectId) &&
+        (candidate?.slug || candidate?.detail_path || candidate?.detailPath) &&
+        score > selectedScore
+      ) {
         selected = candidate;
         selectedScore = score;
       }
     }
-    if (selectedScore >= 100) break;
   }
 
-  if (!selected || selectedScore < 50) {
+    if (!selected || selectedScore < 50) {
     throw new Error(`No confident MovieBox match found for ${titles[0] || anilistId}`);
   }
 
