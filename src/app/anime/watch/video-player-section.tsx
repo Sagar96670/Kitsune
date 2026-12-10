@@ -139,7 +139,7 @@ const VideoPlayerSection = () => {
     cleanParts[3] === "dub" ? "dub" : preferredCategory;
 
   const parsedEpFromSlug = cleanParts[4]
-    ? Number(cleanParts[4].split("-").pop())
+    ? Number.parseInt(cleanParts[4].split("-").pop() || "", 10)
     : NaN;
   const currentEpNumber =
     allEpisodesData?.episodes?.find((e) => e.episodeId === activeEpisodeId)
@@ -366,22 +366,13 @@ const VideoPlayerSection = () => {
     ? Math.floor((nextAiring.timeUntilAiring % 86400) / 3600)
     : 0;
 
-  const fallbackAnimeId = animeIdParam || anime?.anime?.info?.id || "1";
-  const fallbackEpId = currentEpNumber || "1";
-  const fallbackSrc = `https://megaplay.buzz/stream/ani/${fallbackAnimeId}/${fallbackEpId}/${activeCategory}`;
-
   return (
     <div className="flex flex-col gap-3 w-full">
       {isFallbackActive || !episodeData ? (
-        <div className="relative w-full h-auto aspect-video min-h-[20vh] sm:min-h-[30vh] md:min-h-[40vh] lg:min-h-[60vh] max-h-[500px] lg:max-h-[calc(100vh-150px)] bg-black overflow-hidden rounded-xl border border-slate-800">
-          <iframe
-            key={`${fallbackAnimeId}-${fallbackEpId}-${activeCategory}`}
-            src={fallbackSrc}
-            width="100%"
-            height="100%"
-            allowFullScreen
-            className="w-full h-full border-0"
-          ></iframe>
+        <div className="relative w-full aspect-video min-h-[20vh] sm:min-h-[30vh] md:min-h-[40vh] lg:min-h-[60vh] max-h-[500px] bg-black overflow-hidden rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-3 text-center p-6">
+          <AlertCircle className="h-10 w-10 text-red-400" />
+          <p className="font-semibold text-white">MovieBox stream unavailable</p>
+          <p className="text-sm text-gray-400">No playable stream was returned for this episode. Try another episode or retry after the source is available.</p>
         </div>
       ) : (
         <KitsunePlayer
