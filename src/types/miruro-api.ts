@@ -57,7 +57,9 @@ export interface PaginatedResponse<T> {
 }
 
 export interface MediaList {
-  id: number | string;
+  id: number;
+  slug?: string;
+  subjectId?: string;
   title: Title;
   coverImage: CoverImage;
   bannerImage: string | null;
