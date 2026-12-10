@@ -27,6 +27,13 @@ const getAnimeDetails = async (slug: string): Promise<IAnimeDetails> => {
   const rating = subject?.imdbRatingValue ? String(subject.imdbRatingValue) : "N/A";
   const releaseDate = String(subject?.releaseDate || "");
   const dubs = Array.isArray(subject?.dubs) ? subject.dubs : [];
+  const languages = Array.from(new Set([
+    ...dubs.map((dub: any) => typeof dub === "string"
+      ? dub
+      : dub?.language || dub?.lang || dub?.name || dub?.audioLang || dub?.audio_language || ""),
+    ...(Array.isArray(subject?.languages) ? subject.languages : []),
+    ...(subject?.language ? [subject.language] : []),
+  ].map((language: any) => String(language || "").trim()).filter(Boolean)));
 
   return {
     anime: {
