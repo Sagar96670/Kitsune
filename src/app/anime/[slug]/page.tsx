@@ -22,6 +22,12 @@ import {
   Hand,
   Heart,
   TvMinimalPlay,
+  ThumbsUp,
+  Share2,
+  Download,
+  Star,
+  BookmarkPlus,
+  Play,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useGetAnimeDetails } from "@/query/get-anime-details";
@@ -110,31 +116,46 @@ const Page = () => {
   ) : (
     <div className="w-full z-50">
       <div className="w-full">
-        <div className="relative h-[24vh] md:h-[38vh] w-full overflow-hidden bg-slate-950">
-          {anime.anime.info.bannerImage && (
-            <img
-              src={anime.anime.info.bannerImage}
-              alt={`${anime.anime.info.name} banner`}
-              className="h-full w-full object-cover"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />
-        </div>
-        {anime.anime.info.promotionalVideos[0]?.source && (
-          <div className="mx-auto -mt-8 relative z-10 w-[calc(100%-2rem)] max-w-5xl">
+        <div className="relative w-full bg-black">
+          {anime.anime.info.promotionalVideos[0]?.source ? (
             <WatchTrailer
               videoHref={anime.anime.info.promotionalVideos[0].source}
               inline
             />
-          </div>
-        )}
+          ) : (
+            <div className="aspect-video w-full bg-slate-950">
+              <img
+                src={anime.anime.info.bannerImage || anime.anime.info.poster}
+                alt={`${anime.anime.info.name} preview`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+        </div>
       </div>
       <Container className="z-50 md:space-y-10 pb-20">
-        <div className="flex flex-col gap-4 pt-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl md:text-4xl font-extrabold">
-              {anime.anime.info.name}
-            </h1>
+        <div className="flex flex-col gap-4 pt-6">
+          <h1 className="text-2xl md:text-4xl font-extrabold">
+            {anime.anime.info.name}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {anime.anime.info.stats.rating && anime.anime.info.stats.rating !== "N/A" && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/15 px-3 py-1 text-amber-300">
+                <Star className="size-4 fill-current" /> Rating {anime.anime.info.stats.rating}
+              </span>
+            )}
+            {anime.anime.moreInfo.languages?.map((language) => (
+              <span key={language} className="rounded-md bg-white/10 px-3 py-1 text-gray-200">
+                {language}
+              </span>
+            ))}
+            {!!anime.anime.moreInfo.genres.length && anime.anime.moreInfo.genres.map((genre) => (
+              <span key={genre} className="rounded-md bg-white/10 px-3 py-1 text-gray-300">
+                {genre}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-3">
             <WatchButton />
             {auth && (
               <Select
@@ -146,27 +167,30 @@ const Page = () => {
               />
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            {anime.anime.info.stats.duration && anime.anime.info.stats.duration !== "N/A" && (
-              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1">
-                {anime.anime.info.stats.duration}
-              </span>
-            )}
-            {anime.anime.moreInfo.languages?.map((language) => (
-              <span key={language} className="rounded-full border border-pink-500/40 bg-pink-500/10 px-3 py-1 text-pink-200">
-                {language}
-              </span>
-            ))}
+          <div className="grid grid-cols-4 gap-2 border-y border-white/10 py-4">
+            <button type="button" onClick={() => toast.success("Added to likes")} className="flex flex-col items-center gap-1 text-sm text-gray-200">
+              <ThumbsUp className="size-6" />
+              Like
+            </button>
+            <button type="button" onClick={() => toast.info(`Rating: ${anime.anime.info.stats.rating || "Not available"}`)} className="flex flex-col items-center gap-1 text-sm text-gray-200">
+              <Star className="size-6" />
+              Rate
+            </button>
+            <button type="button" onClick={async () => {
+              const url = window.location.href;
+              try {
+                if (navigator.share) await navigator.share({ title: anime.anime.info.name, url });
+                else if (navigator.clipboard) { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
+              } catch {}
+            }} className="flex flex-col items-center gap-1 text-sm text-gray-200">
+              <Share2 className="size-6" />
+              Share
+            </button>
+            <button type="button" onClick={() => toast.info("MovieBox does not provide a downloadable file for this title.")} className="flex flex-col items-center gap-1 text-sm text-gray-200">
+              <Download className="size-6" />
+              Download
+            </button>
           </div>
-          {!!anime.anime.moreInfo.genres.length && (
-            <div className="flex flex-wrap gap-2">
-              {anime.anime.moreInfo.genres.map((genre) => (
-                <span key={genre} className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-200">
-                  {genre}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="flex items-center justify-start w-fit text-2xl h-fit">
