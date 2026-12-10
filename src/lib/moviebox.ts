@@ -182,7 +182,7 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
   const resource = detail?.resource || detail?.data?.resource || {};
   const resolvedSubjectId = String(subject?.subjectId || subject?.subject_id || subjectId);
   const seasons = extractSeasons(resource);
-  const isMovie = media.format === "MOVIE" || Number(subject?.subjectType ?? subject?.subject_type) === 1;
+  const isMovie = media.format === "MOVIE" || (!seasons.length && Number(subject?.subjectType ?? subject?.subject_type) === 1);
   const episodes: MovieBoxEpisode[] = [];
 
   if (isMovie) {
