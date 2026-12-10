@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveMovieBoxEpisodes } from "@/lib/moviebox";
+import { resolveMovieBoxEpisodes, resolveMovieBoxEpisodesBySlug } from "@/lib/moviebox";
 
 export const dynamic = "force-dynamic";
 
@@ -9,11 +9,11 @@ export async function GET(
 ) {
   try {
     const { slug } = await context.params;
-    const animeId = Number(slug[0]);
-    if (!Number.isInteger(animeId) || animeId <= 0) {
-      return NextResponse.json({ error: "Invalid AniList anime ID" }, { status: 400 });
-    }
-    const result = await resolveMovieBoxEpisodes(animeId);
+    const rawId = String(slug[0] || "");
+    const animeId = Number(rawId);
+    const result = /^\\d+$/.test(rawId) && Number.isInteger(animeId) && animeId > 0
+      ? await resolveMovieBoxEpisodes(animeId)
+      : await resolveMovieBoxEpisodesBySlug(rawId);
     return NextResponse.json({
       mappings: result.rawResponse.mappings,
       providers: result.rawResponse.providers,
