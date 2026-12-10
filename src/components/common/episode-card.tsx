@@ -22,6 +22,7 @@ type Props = {
   variant?: "card" | "list";
   subOrDub?: { sub: number; dub: number };
   watchedEpisodes?: WatchHistory[] | null;
+  isMovie?: boolean;
 };
 
 const EpisodeCard = ({
@@ -74,7 +75,7 @@ const EpisodeCard = ({
             !isSelected && hasWatchedEpisode && "bg-slate-900 text-gray-400",
           ])}
         >
-          {`Episode ${props.episode.number}`}
+          {props.isMovie ? "Movie" : `Episode ${props.episode.number}`}
         </div>
       </Link>
     );
@@ -94,8 +95,8 @@ const EpisodeCard = ({
           ])}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="shrink-0">{`Episode ${props.episode.number}`}</span>
-            {props.episode.title && props.episode.title !== `Episode ${props.episode.number}` && (
+            <span className="shrink-0">{props.isMovie ? "Movie" : `Episode ${props.episode.number}`}</span>
+            {!props.isMovie && props.episode.title && props.episode.title !== `Episode ${props.episode.number}` && (
               <span className="text-xs opacity-75 line-clamp-1 font-normal">
                 - {props.episode.title}
               </span>
