@@ -6,7 +6,7 @@ import Button from "./common/custom-button";
 import { AnimatePresence, motion } from "framer-motion";
 import { XIcon } from "lucide-react";
 
-const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
+const WatchTrailer = ({ videoHref, inline = false }: { videoHref: string; inline?: boolean }) => {
   const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   if (!videoHref) return <></>;
@@ -20,6 +20,25 @@ const WatchTrailer = ({ videoHref }: { videoHref: string }) => {
     embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
   } else if (!videoHref.includes("embed") && !videoHref.startsWith("http")) {
     embedUrl = `https://www.youtube.com/embed/${videoHref}?autoplay=1`;
+  }
+
+  if (inline) {
+    const isDirectVideo = /\\.(mp4|webm|m3u8)(\\?|$)/i.test(videoHref);
+    return (
+      <div className="relative w-full aspect-video overflow-hidden rounded-xl bg-black">
+        {isDirectVideo ? (
+          <video src={videoHref} controls playsInline preload="metadata" poster={undefined} className="h-full w-full object-contain" />
+        ) : (
+          <iframe
+            src={embedUrl}
+            title="Official trailer"
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        )}
+      </div>
+    );
   }
 
   return (
