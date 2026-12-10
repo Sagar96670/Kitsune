@@ -13,7 +13,7 @@ const emptyEpisode = (): IEpisodeSource => ({
   malID: 0,
 });
 
-const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
+const getEpisodeData = async (episodeId: string, animeId: string): Promise<IEpisodeSource> => {
   if (!episodeId.startsWith("/watch/moviebox/")) return emptyEpisode();
 
   const parsed = new URL(episodeId, "http://kitsune.local");
@@ -35,7 +35,7 @@ const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
 
   const response = await api.get<any>("/moviebox/stream", {
     params: {
-      subject_id: subjectId,
+      subject_id: selectedSubjectId,
       detail_path: detailPath,
       se: season,
       ep: episode,
@@ -74,7 +74,7 @@ const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
   };
 };
 
-export const useGetEpisodeData = (episodeId: string, enabled: boolean = true) => {
+export const useGetEpisodeData = (episodeId: string, animeId: string, enabled: boolean = true) => {
   return useQuery({
     queryFn: () => getEpisodeData(episodeId),
     queryKey: [GET_EPISODE_DATA, episodeId],
