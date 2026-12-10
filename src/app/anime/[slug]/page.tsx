@@ -1,18 +1,10 @@
 "use client";
 import React, { useState, useEffect } from "react";
 
-import parse from "html-react-parser";
 import Container from "@/components/container";
-import AnimeCard from "@/components/anime-card";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import WatchButton from "@/components/watch-button";
-import { IAnime } from "@/types/anime";
-import AnimeCarousel from "@/components/anime-carousel";
-import AnimeEpisodes from "@/components/anime-episodes";
-import CharacterCard from "@/components/common/character-card";
-import { ROUTES } from "@/constants/routes";
 import WatchTrailer from "@/components/watch-trailer";
 import Select, { ISelectOptions } from "@/components/common/select";
 import {
@@ -26,8 +18,6 @@ import {
   Share2,
   Download,
   Star,
-  BookmarkPlus,
-  Play,
   X,
 } from "lucide-react";
 import { useParams } from "next/navigation";
