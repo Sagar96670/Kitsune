@@ -8,10 +8,13 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const subjectId = params.get("subject_id") || "";
     const detailPath = params.get("detail_path") || "";
-    const se = Number(params.get("se") ?? 1);
-    const ep = Number(params.get("ep") ?? 1);
-    if (!subjectId || !detailPath || !Number.isFinite(se) || !Number.isFinite(ep)) {
-      return NextResponse.json({ error: "subject_id, detail_path, se and ep are required" }, { status: 400 });
+    const se = Number(params.get("se") ?? 0);
+    const ep = Number(params.get("ep") ?? 0);
+    if (!subjectId || !detailPath || !Number.isInteger(se) || !Number.isInteger(ep)) {
+      return NextResponse.json(
+        { error: "subject_id, detail_path, se and ep are required", streams: [], subtitles: [] },
+        { status: 400 },
+      );
     }
 
     const query = new URLSearchParams({
@@ -19,52 +22,66 @@ export async function GET(request: NextRequest) {
       se: String(se),
       ep: String(ep),
     });
-    const [stream, captionData] = await Promise.all([
+    const [streamResponse, captionResponse] = await Promise.all([
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}?${query.toString()}`),
-      movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`).catch(() => ({ captions: [] })),
+      movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`)
+        .catch(() => ({ captions: [] })),
     ]);
 
-    if (!stream?.has_resource) {
+    const streamData = streamResponse?.data ?? streamResponse;
+    const captionData = captionResponse?.data ?? captionResponse;
+    const rawStreams = Array.isArray(streamData?.streams)
+      ? streamData.streams
+      : Array.isArray(streamData?.sources) ? streamData.sources : [];
+
+    if (!rawStreams.length) {
       return NextResponse.json({
         streams: [],
         subtitles: [],
-        error: stream?.note || "MovieBox has no playable resource for this episode",
+        error: streamData?.note || "MovieBox has no playable resource for this episode",
       }, { status: 404 });
     }
 
-    const sources = (Array.isArray(stream.sources) ? stream.sources : [])
-      .filter((source: any) => source?.resolution && source?.format && source?.url)
+    const streams = rawStreams
+      .filter((source: any) => source?.url)
       .map((source: any, index: number) => {
+        const quality = String(
+          source?.quality || source?.resolutions || source?.resolution || "Auto",
+        );
         const proxyParams = new URLSearchParams({
           subject_id: subjectId,
           detail_path: detailPath,
-          se: String(stream.se ?? se),
-          ep: String(stream.ep ?? ep),
-          res: String(source.resolution),
+          se: String(streamData?.season ?? se),
+          ep: String(streamData?.episode ?? ep),
+          res: quality,
         });
         return {
           url: `/api/moviebox/proxy?${proxyParams.toString()}`,
-          type: "mp4",
-          quality: String(source.resolution),
-          server: `MovieBox ${source.resolution}`,
+          type: String(source?.format || "mp4").toLowerCase().includes("dash") ? "mpd" : "mp4",
+          quality,
+          server: source?.source || `MovieBox ${quality}`,
           priority: index,
           isActive: true,
         };
       });
 
-    const subtitles = (Array.isArray(captionData?.captions) ? captionData.captions : [])
-      .filter((caption: any) => caption?.lan && caption?.url)
+    const rawCaptions = Array.isArray(captionData?.captions)
+      ? captionData.captions
+      : Array.isArray(captionData) ? captionData : [];
+    const subtitles = rawCaptions
+      .filter((caption: any) => caption?.url)
       .map((caption: any) => {
+        const lang = String(caption?.language || caption?.lanName || caption?.lan || "Subtitle");
         const captionParams = new URLSearchParams({
           subject_id: subjectId,
           detail_path: detailPath,
-          se: String(stream.se ?? se),
-          ep: String(stream.ep ?? ep),
-          lang: String(caption.lan),
+          se: String(streamData?.season ?? se),
+          ep: String(streamData?.episode ?? ep),
+          lang,
         });
         return {
-          lang: String(caption.lan),
-          label: String(caption.lan),
+          lang,
+          label: lang,
           url: `/api/moviebox/caption?${captionParams.toString()}`,
           default: false,
         };
@@ -74,13 +91,13 @@ export async function GET(request: NextRequest) {
       anilistId: 0,
       episode: ep,
       audio: "sub",
-      streams: sources,
+      streams,
       subtitles,
       intro: { start: 0, end: 0 },
       outro: { start: 0, end: 0 },
       headers: {},
-      resolvedSeason: stream.se ?? se,
-      resolvedEpisode: stream.ep ?? ep,
+      resolvedSeason: streamData?.season ?? se,
+      resolvedEpisode: streamData?.episode ?? ep,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     return NextResponse.json({
