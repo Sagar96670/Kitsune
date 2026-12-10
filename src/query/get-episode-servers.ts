@@ -3,21 +3,14 @@ import { IEpisodeServers } from "@/types/episodes";
 import { useQuery } from "@tanstack/react-query";
 
 const getEpisodeServers = async (episodeId: string): Promise<IEpisodeServers> => {
-  const parts = episodeId ? episodeId.split("/") : [];
-  const currentProvider = parts[1] || "kiwi";
-
+  const parts = episodeId ? episodeId.replace(/^\//, "").split("/") : [];
+  const episodeNo = parts[4] || "1";
+  const category = parts[3] === "dub" ? "dub" : "sub";
   return {
     episodeId: episodeId || "",
-    episodeNo: parts[4] ? parts[4].replace(/.*?(\d+).*/, "$1") : "1",
-    sub: [
-      { serverId: 1, serverName: currentProvider },
-      { serverId: 2, serverName: "arc" },
-      { serverId: 3, serverName: "zoro" },
-    ],
-    dub: [
-      { serverId: 1, serverName: currentProvider },
-      { serverId: 2, serverName: "arc" },
-    ],
+    episodeNo: episodeNo.split("?")[0],
+    sub: category === "sub" ? [{ serverId: 1, serverName: "MovieBox" }] : [],
+    dub: category === "dub" ? [{ serverId: 1, serverName: "MovieBox" }] : [],
     raw: [],
   };
 };
@@ -30,4 +23,3 @@ export const useGetEpisodeServers = (episodeId: string) => {
     refetchOnWindowFocus: false,
   });
 };
-
