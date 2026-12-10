@@ -6,43 +6,30 @@ import { useQuery } from "@tanstack/react-query";
 
 const searchAnime = async (params: SearchAnimeParams): Promise<IAnimeSearch> => {
   const cleanQuery = params.q ? params.q.replace(/^"+|"+$/g, "").trim() : "";
-
-  const requestParams: Record<string, any> = {
-    page: params.page || 1,
-    per_page: 20,
-    genre: params.genres || undefined,
-    season: params.season || undefined,
-    format: params.type || undefined,
-    status: params.status || undefined,
-    sort: params.sort || undefined,
-    query: cleanQuery || undefined,
-  };
-
-  const res = await api.get<PaginatedResponse<MediaList>>("/filter", {
-    params: requestParams,
+  const page = params.page || 1;
+  const res = await api.get<any>("/moviebox/search", {
+    params: { q: cleanQuery, page },
   });
+  const data = res.data || {};
+  const rawItems = Array.isArray(data.items) ? data.items : [];
+  const results = rawItems
+    .map((raw: any) => raw?.subject || raw)
+    .filter((item: any) => item?.slug || item?.detailPath)
+    .map((item: any) => ({
+      id: String(item.slug || item.detailPath),
+      name: String(item.name || item.title || "Untitled"),
+      jname: String(item.originalTitle || item.title || item.name || ""),
+      poster: String(item.poster_url || item.cover?.url || item.image?.url || ""),
+      episodes: { sub: 0, dub: 0 },
+      type: item.subjectType === 1 ? "Movie" : "TV",
+    }));
 
-  const data = res.data;
-  const results = (data.results || []).filter((item) => !item.isAdult);
-
-  const calculatedPages = Math.ceil((data.total || 0) / (data.perPage || 20));
-  const totalPages = Math.min(calculatedPages, 20);
-
+  const total = Number(data.total || rawItems.length);
   return {
-    animes: results.map((m) => ({
-      id: String(m.id),
-      name: m.title?.english || m.title?.romaji || m.title?.native || "Untitled",
-      jname: m.title?.native || m.title?.romaji || "",
-      poster: m.coverImage?.extraLarge || m.coverImage?.large || "",
-      episodes: {
-        sub: m.episodes || 0,
-        dub: m.episodes || 0,
-      },
-      type: m.format as any,
-    })),
-    totalPages: totalPages > 0 ? totalPages : 1,
-    hasNextPage: data.hasNextPage,
-    currentPage: data.page,
+    animes: results,
+    totalPages: Math.max(1, Math.ceil(total / 20)),
+    hasNextPage: results.length >= 20 && results.length < total,
+    currentPage: page,
   };
 };
 
