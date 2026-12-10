@@ -542,14 +542,14 @@ function KitsunePlayer({
                     return item.html || "Language";
                   }
 
-                  await art.switchQuality(qualityOptions[0].url, qualityOptions[0].html);
+                  await art.switchQuality(qualityOptions[0].url);
                   (art.setting as any).update({
                     name: "moviebox-quality",
                     html: "Quality",
                     tooltip: qualityOptions[0].html,
                     selector: qualityOptions,
                     onSelect: function(quality: any) {
-                      if (quality.url) art.switchQuality(quality.url, quality.html || "Quality");
+                      if (quality.url) art.switchQuality(quality.url);
                       return quality.html || "Quality";
                     },
                   });
@@ -586,7 +586,7 @@ function KitsunePlayer({
               })),
               onSelect: function(item: any) {
                 if (item.url && typeof item.url === "string") {
-                  art.switchQuality(item.url, item.html || "Quality");
+                  art.switchQuality(item.url);
                 }
                 return item.html || "Quality";
               },
