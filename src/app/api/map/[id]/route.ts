@@ -1,13 +1,11 @@
-import providerWorker from "@/lib/providers/index.js";
-import { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
-  const { id } = await context.params;
-  const targetUrl = new URL(`/map/${id}`, req.url);
-  return providerWorker.fetch(new Request(targetUrl.toString(), { headers: req.headers }), {});
+// Legacy third-party provider ID mapping is no longer used by Kitsune.
+export async function GET() {
+  return NextResponse.json(
+    { error: "Legacy provider mapping is disabled. Episode lookup is handled by MovieBox." },
+    { status: 410 },
+  );
 }
