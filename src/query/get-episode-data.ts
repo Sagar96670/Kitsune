@@ -80,6 +80,8 @@ export const useGetEpisodeData = (episodeId: string, enabled: boolean = true) =>
     queryKey: [GET_EPISODE_DATA, episodeId],
     refetchOnWindowFocus: false,
     retry: 1,
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
     enabled: !!episodeId && enabled,
   });
 };
