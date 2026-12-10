@@ -416,7 +416,7 @@ function KitsunePlayer({
     const switchStreamKeepingPosition = (player: Artplayer, url: string) => {
       const video = player.template.$video as HTMLVideoElement | undefined;
       const resumeAt = player.currentTime;
-      const wasPlaying = !player.paused;
+      const wasPlaying = video ? !video.paused : false;
       if (video) {
         const restorePosition = () => {
           if (Number.isFinite(resumeAt) && resumeAt > 0 && video.duration > resumeAt) {
