@@ -5,20 +5,7 @@ import { Episode, IEpisodes } from "@/types/episodes";
 import { EpisodeResponse, NextAiringEpisode } from "@/types/miruro-api";
 import { useQuery } from "@tanstack/react-query";
 
-const KNOWN_PROVIDERS = [
-  "anizone",
-  "reanime",
-  "anikoto",
-  "aniwaves",
-  "animegg",
-  "animenosub",
-  "kaa",
-  "animedunya",
-  "animeonsen",
-  "senshi",
-  "anipm",
-  "mkissa",
-];
+
 
 export interface IEpisodesData extends IEpisodes {
   rawResponse?: EpisodeResponse;
@@ -35,21 +22,9 @@ const getAllEpisodes = async (animeId: string): Promise<IEpisodesData> => {
     const data: any = res.data;
 
     const providersMap: Record<string, any> = { ...(data.providers || {}) };
-    for (const p of KNOWN_PROVIDERS) {
-      if (!providersMap[p] && data[p] && !data[p].error && data[p].episodes) {
-        const subLen = data[p].episodes?.sub?.length || 0;
-        const dubLen = data[p].episodes?.dub?.length || 0;
-        if (subLen > 0 || dubLen > 0) {
-          providersMap[p] = data[p];
-        }
-      }
-    }
-
-    const providerNames = Object.keys(providersMap).sort((a, b) => {
-      const idxA = KNOWN_PROVIDERS.indexOf(a);
-      const idxB = KNOWN_PROVIDERS.indexOf(b);
-      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-    });
+    const providerNames = Object.keys(providersMap).sort((a, b) =>
+      a === "moviebox" ? -1 : b === "moviebox" ? 1 : a.localeCompare(b),
+    );
 
     const subEpNumbers = new Set<number>();
     const dubEpNumbers = new Set<number>();
