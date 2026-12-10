@@ -1,141 +1,100 @@
 import { GET_ANIME_DETAILS } from "@/constants/query-keys";
 import { api } from "@/lib/api";
 import { IAnimeDetails } from "@/types/anime-details";
-import { MediaFull } from "@/types/miruro-api";
 import { useQuery } from "@tanstack/react-query";
 
-const getAnimeDetails = async (animeId: string): Promise<IAnimeDetails> => {
-  const res = await api.get<MediaFull>(`/info/${animeId}`);
-  const media = res.data;
-
-  const title = media.title?.english || media.title?.romaji || media.title?.native || "Untitled";
-  const poster = media.coverImage?.extraLarge || media.coverImage?.large || "";
-
-  const charactersVoiceActors = (media.characters?.edges || [])
-    .filter((edge) => edge && edge.node && edge.node.id)
-    .map((edge) => ({
-      character: {
-        id: String(edge.node.id),
-        poster: edge.node.image?.large || "",
-        name: edge.node.name?.full || "Unknown",
-        cast: edge.role,
-      },
-      voiceActor: {
-        id: String(edge.voiceActors?.[0]?.id || ""),
-        poster: edge.voiceActors?.[0]?.image?.large || "",
-        name: edge.voiceActors?.[0]?.name?.full || "Unknown",
-        cast: edge.voiceActors?.[0]?.languageV2 || "Japanese",
-      },
-    }));
-
-  const seasons = (media.relations?.edges || [])
-    .filter((edge) => edge && edge.node && edge.node.id)
-    .map((edge) => ({
-      id: String(edge.node.id),
-      name: edge.node.title?.english || edge.node.title?.romaji || "Related Anime",
-      title: edge.relationType || "Relation",
-      poster: edge.node.coverImage?.large || edge.node.coverImage?.extraLarge || "",
-      isCurrent: edge.node.id === media.id,
-    }));
-
-  const recommendedAnimes = (media.recommendations?.nodes || [])
-    .filter((rec) => rec && rec.mediaRecommendation && rec.mediaRecommendation.id)
-    .map((rec) => {
-      const rMedia = rec.mediaRecommendation;
-      return {
-        id: String(rMedia.id),
-        name: rMedia.title?.english || rMedia.title?.romaji || "Untitled",
-        jname: rMedia.title?.native || rMedia.title?.romaji || "",
-        poster: rMedia.coverImage?.extraLarge || rMedia.coverImage?.large || "",
-        duration: `${rMedia.episodes || 0} eps`,
-        type: rMedia.format || "TV",
-        episodes: {
-          sub: rMedia.episodes || 0,
-          dub: rMedia.episodes || 0,
-        },
-      };
-    });
-
-  const airedString = media.startDate?.year
-    ? `${media.startDate.year}-${media.startDate.month || 1}-${media.startDate.day || 1}`
-    : "N/A";
-
-  const studiosString = media.studios?.nodes?.map((s) => s.name).join(", ") || "N/A";
-
-  const relatedAnimes = (media.relations?.edges || [])
-    .filter((edge) => edge && edge.node && edge.node.id)
-    .map((edge) => {
-      const rNode = edge.node;
-      return {
-        id: String(rNode.id),
-        name: rNode.title?.english || rNode.title?.romaji || "Untitled",
-        jname: rNode.title?.native || rNode.title?.romaji || "",
-        poster: rNode.coverImage?.extraLarge || rNode.coverImage?.large || "",
-        duration: `${rNode.episodes || 0} eps`,
-        type: rNode.format || edge.relationType || "TV",
-        episodes: {
-          sub: rNode.episodes || 0,
-          dub: rNode.episodes || 0,
-        },
-      };
-    });
+const getAnimeDetails = async (slug: string): Promise<IAnimeDetails> => {
+  const response = await api.get<any>(`/moviebox/detail/${encodeURIComponent(slug)}`);
+  const payload = response.data?.data ?? response.data;
+  const subject = payload?.subject ?? {};
+  const resource = payload?.resource ?? {};
+  const poster = subject?.cover?.url || subject?.coverUrl || "";
+  const title = subject?.title || "Untitled";
+  const stars = Array.isArray(payload?.stars) ? payload.stars : [];
+  const genres = Array.isArray(subject?.genres)
+    ? subject.genres
+    : String(subject?.genre || "").split(/[,/]/).map((value: string) => value.trim()).filter(Boolean);
+  const seasons = [
+    resource?.seasons,
+    resource?.seasonList,
+    resource?.data?.seasons,
+    resource?.metadata?.seasons,
+  ].find((value) => Array.isArray(value) && value.length) || [];
+  const episodeCount = seasons.reduce((total: number, season: any) => {
+    if (Array.isArray(season?.episodes)) return total + season.episodes.length;
+    return total + Number(season?.maxEp || season?.episodeCount || season?.episode_count || 0);
+  }, 0);
+  const rating = subject?.imdbRatingValue ? String(subject.imdbRatingValue) : "N/A";
+  const releaseDate = String(subject?.releaseDate || "");
+  const dubs = Array.isArray(subject?.dubs) ? subject.dubs : [];
 
   return {
     anime: {
       info: {
-        id: String(media.id),
-        anilistId: media.id,
-        malId: media.idMal || 0,
+        id: slug,
+        anilistId: 0,
+        malId: 0,
         name: title,
-        poster: poster,
-        bannerImage: media.bannerImage || media.coverImage?.extraLarge || "",
-        description: media.description || "",
+        poster,
+        bannerImage: subject?.banner?.url || subject?.image?.url || poster,
+        description: subject?.description || subject?.introduction || "",
         stats: {
-          rating: media.averageScore ? `${media.averageScore}%` : "N/A",
+          rating,
           quality: "HD",
           episodes: {
-            sub: media.episodes || 0,
-            dub: media.episodes || 0,
+            sub: episodeCount,
+            dub: dubs.length ? episodeCount : 0,
           },
-          type: media.format || "TV",
-          duration: media.duration ? `${media.duration} min` : "N/A",
+          type: Number(subject?.subjectType ?? subject?.subject_type) === 1 ? "MOVIE" : "TV",
+          duration: subject?.duration ? String(subject.duration) : "N/A",
         },
-        promotionalVideos: media.trailer?.id
-          ? [
-              {
-                title: "Trailer",
-                source: media.trailer.site === "youtube" ? `https://www.youtube.com/watch?v=${media.trailer.id}` : media.trailer.id,
-                thumbnail: media.trailer.thumbnail || "",
-              },
-            ]
+        promotionalVideos: subject?.trailer?.videoAddress?.url
+          ? [{
+              title: "Trailer",
+              source: subject.trailer.videoAddress.url,
+              thumbnail: subject.trailer.image?.url || poster,
+            }]
           : [],
-        charactersVoiceActors,
+        charactersVoiceActors: stars.map((star: any, index: number) => ({
+          character: {
+            id: String(star?.id || index),
+            poster: star?.avatar?.url || star?.image?.url || "",
+            name: star?.name || "Cast",
+            cast: star?.character || "",
+          },
+          voiceActor: {
+            id: "",
+            poster: "",
+            name: "",
+            cast: "",
+          },
+        })),
       },
       moreInfo: {
-        japanese: media.title?.native || "",
-        synonyms: media.synonyms?.join(", ") || "",
-        aired: airedString,
-        premiered: media.season && media.seasonYear ? `${media.season} ${media.seasonYear}` : "N/A",
-        duration: media.duration ? `${media.duration} min` : "N/A",
-        status: media.status || "N/A",
-        malscore: media.meanScore ? String(media.meanScore) : "N/A",
-        genres: media.genres || [],
-        studios: studiosString,
-        producers: [],
+        japanese: subject?.originalTitle || "",
+        synonyms: Array.isArray(subject?.alias) ? subject.alias.join(", ") : String(subject?.alias || ""),
+        aired: releaseDate || "N/A",
+        premiered: releaseDate.slice(0, 4) || "N/A",
+        duration: subject?.duration ? String(subject.duration) : "N/A",
+        status: subject?.status || "N/A",
+        malscore: rating,
+        genres,
+        studios: subject?.studio || subject?.director || "N/A",
+        producers: Array.isArray(subject?.producers) ? subject.producers : [],
       },
     },
-    seasons,
+    seasons: [],
     mostPopularAnimes: [],
-    relatedAnimes,
-    recommendedAnimes,
+    relatedAnimes: [],
+    recommendedAnimes: [],
   };
 };
 
-export const useGetAnimeDetails = (animeId: string) => {
-  return useQuery({
+export const useGetAnimeDetails = (animeId: string) =>
+  useQuery({
     queryFn: () => getAnimeDetails(animeId),
-    queryKey: [GET_ANIME_DETAILS, animeId],
+    queryKey: [GET_ANIME_DETAILS, "moviebox", animeId],
     enabled: !!animeId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
-};
-
