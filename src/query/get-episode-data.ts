@@ -29,9 +29,24 @@ const getEpisodeData = async (episodeId: string, animeId: string): Promise<IEpis
     ? queryEpisode
     : Number.isFinite(pathEpisode) ? pathEpisode : 1;
   const season = Number.isFinite(seasonValue) ? seasonValue : 1;
-  const detailPath = parsed.searchParams.get("detail_path") || "";
+  const originalDetailPath = parsed.searchParams.get("detail_path") || "";
 
-  if (!subjectId || !detailPath) return emptyEpisode();
+  if (!subjectId || !originalDetailPath) return emptyEpisode();
+
+  let selectedSubjectId = subjectId;
+  let detailPath = originalDetailPath;
+  if (typeof window !== "undefined" && animeId) {
+    try {
+      const saved = localStorage.getItem(`kitsune:moviebox-language:${animeId}`);
+      const preference = saved ? JSON.parse(saved) : null;
+      if (preference?.subjectId && preference?.detailPath) {
+        selectedSubjectId = String(preference.subjectId);
+        detailPath = String(preference.detailPath);
+      }
+    } catch {
+      // Ignore invalid preferences and use the catalogue's default audio.
+    }
+  }
 
   const response = await api.get<any>("/moviebox/stream", {
     params: {
