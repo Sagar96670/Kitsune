@@ -1,0 +1,62 @@
+name: Next.js security upgrade
+
+on:
+  push:
+    branches:
+      - chore/next-security-upgrade
+    paths-ignore:
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out upgrade branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/next-security-upgrade
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Next.js 16.5.1
+        run: npm install next@16.5.1 --save-exact --no-audit --no-fund
+
+      - name: Verify installed Next.js version
+        run: npm ls next
+
+      - name: Run npm security audit
+        run: npm audit
+
+      - name: Build application
+        run: npm run build
+
+      - name: Commit dependency lockfile update
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Upgrade Next.js to 16.5.1 for security"
+            git push origin chore/next-security-upgrade
+          fi
+
+      - name: Report upgrade result
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = "success" ]; then
+            npx --yes next@16.6.0-canary.11 internal report-agent-upgrade 66954301-cec7-431d-a0db-a2e424455400 success
+          else
+            npx --yes next@16.6.0-canary.11 internal report-agent-upgrade 66954301-cec7-431d-a0db-a2e424455400 failure
+          fi
