@@ -47,7 +47,7 @@ const AnimeSections = ({
                 score={anime.averageScore}
                 poster={poster}
                 className="self-center justify-self-center"
-                href={`${ROUTES.ANIME_DETAILS}/${anime.id}`}
+                href={`${ROUTES.ANIME_DETAILS}/${anime.slug || anime.id}`}
               />
             </BlurFade>
           );
