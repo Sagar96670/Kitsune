@@ -58,12 +58,12 @@ const getAllEpisodes = async (animeId: string): Promise<IEpisodesData> => {
 
         if (subMatch) {
           epDetail = subMatch;
-          fallbackId = subMatch.id;
+          fallbackId = subMatch.episodeId || subMatch.id;
           break;
         }
         if (dubMatch && !epDetail) {
           epDetail = dubMatch;
-          fallbackId = dubMatch.id;
+          fallbackId = dubMatch.episodeId || dubMatch.id;
         }
       }
 
