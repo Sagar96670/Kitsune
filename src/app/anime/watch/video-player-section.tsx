@@ -12,7 +12,6 @@ import {
   Captions,
   Mic,
   AlertCircle,
-  Tv,
   ShieldCheck,
   Download,
   ExternalLink,
@@ -481,23 +480,6 @@ const VideoPlayerSection = () => {
               <ExternalLink className="h-3 w-3 opacity-75" />
             </a>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              if (isFallbackActive && subProvidersForEp.length > 0) {
-                handleProviderSelect(subProvidersForEp[0], "sub");
-              } else {
-                setUseFallback(true);
-              }
-            }}
-            className="h-8 px-3 text-xs border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-gray-200 flex items-center gap-1.5"
-          >
-            <Tv className="h-3.5 w-3.5 text-yellow-400" />
-            {isFallbackActive && subProvidersForEp.length > 0
-              ? "Switch to Primary Player"
-              : "Switch to Fallback Player"}
-          </Button>
           {!isFallbackActive && (
             <div className="flex flex-row items-center space-x-2">
               <Switch
