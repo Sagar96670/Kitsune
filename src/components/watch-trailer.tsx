@@ -25,7 +25,7 @@ const WatchTrailer = ({ videoHref, inline = false }: { videoHref: string; inline
   if (inline) {
     const isDirectVideo = /\\.(mp4|webm|m3u8)(\\?|$)/i.test(videoHref);
     return (
-      <div className="relative w-full aspect-video overflow-hidden rounded-xl bg-black">
+      <div className="absolute inset-0 h-full w-full overflow-hidden bg-black">
         {isDirectVideo ? (
           <video src={videoHref} controls playsInline preload="metadata" poster={undefined} className="h-full w-full object-contain" />
         ) : (
