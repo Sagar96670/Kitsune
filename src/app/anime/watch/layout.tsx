@@ -176,6 +176,7 @@ const Layout = (props: Props) => {
               episodes={episodes}
               isLoading={episodeLoading}
               bookmarks={bookmarks}
+              isMovie={String(anime?.anime.info.stats.type || "").toUpperCase() === "MOVIE"}
             />
           )}
         </div>
