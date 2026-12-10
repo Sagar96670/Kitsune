@@ -76,8 +76,8 @@ const getEpisodeData = async (episodeId: string, animeId: string): Promise<IEpis
 
 export const useGetEpisodeData = (episodeId: string, animeId: string, enabled: boolean = true) => {
   return useQuery({
-    queryFn: () => getEpisodeData(episodeId),
-    queryKey: [GET_EPISODE_DATA, episodeId],
+    queryFn: () => getEpisodeData(episodeId, animeId),
+    queryKey: [GET_EPISODE_DATA, animeId, episodeId],
     refetchOnWindowFocus: false,
     retry: 1,
     staleTime: 30 * 1000,
