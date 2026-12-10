@@ -27,13 +27,45 @@ const getAnimeDetails = async (slug: string): Promise<IAnimeDetails> => {
   const rating = subject?.imdbRatingValue ? String(subject.imdbRatingValue) : "N/A";
   const releaseDate = String(subject?.releaseDate || "");
   const dubs = Array.isArray(subject?.dubs) ? subject.dubs : [];
+  const primarySubjectId = String(subject?.subjectId || subject?.subject_id || "");
+  const primaryDetailPath = String(subject?.detailPath || subject?.detail_path || slug);
+  const languageEntries = [
+    { name: "Original Audio", subjectId: primarySubjectId, detailPath: primaryDetailPath },
+    ...dubs.map((dub: any) => ({
+      name: String(dub?.lanName || dub?.language || dub?.lang || dub?.name || dub?.audioLang || "Dub"),
+      subjectId: String(dub?.subjectId || dub?.subject_id || ""),
+      detailPath: String(dub?.detailPath || dub?.detail_path || dub?.slug || ""),
+    })),
+  ].filter((language) => language.subjectId && language.detailPath);
+  const uniqueLanguageEntries = Array.from(
+    new Map(languageEntries.map((language) => [`${language.subjectId}|${language.detailPath}`, language])).values(),
+  );
   const languages = Array.from(new Set([
-    ...dubs.map((dub: any) => typeof dub === "string"
-      ? dub
-      : dub?.language || dub?.lang || dub?.name || dub?.audioLang || dub?.audio_language || ""),
+    ...uniqueLanguageEntries.map((language) => language.name),
+    ...dubs.map((dub: any) => typeof dub === "string" ? dub : dub?.lanName || dub?.language || dub?.lang || dub?.name || dub?.audioLang || dub?.audio_language || ""),
     ...(Array.isArray(subject?.languages) ? subject.languages : []),
     ...(subject?.language ? [subject.language] : []),
   ].map((language: any) => String(language || "").trim()).filter(Boolean)));
+  const seasonList = [
+    resource?.seasons,
+    resource?.seasonList,
+    resource?.data?.seasons,
+    resource?.metadata?.seasons,
+  ].find((value) => Array.isArray(value) && value.length) || [];
+  const isMovie = Number(subject?.subjectType ?? subject?.subject_type) === 1 || seasonList.length === 0;
+  const downloadEpisodes = isMovie
+    ? [{ title: "Movie", season: 0, episode: 0 }]
+    : seasonList.flatMap((season: any, seasonIndex: number) => {
+        const seasonNumber = Number(season?.se ?? season?.season ?? season?.seasonNumber) || seasonIndex + 1;
+        const episodeItems = Array.isArray(season?.episodes) && season.episodes.length
+          ? season.episodes.map((item: any, index: number) => Number(item?.ep ?? item?.episode ?? item?.epNum ?? index + 1))
+          : Array.from({ length: Math.min(500, Number(season?.maxEp ?? season?.episodeCount ?? season?.episode_count ?? season?.resolutions?.[0]?.epNum ?? 0)) }, (_, index) => index + 1);
+        return episodeItems.filter((episode: number) => Number.isInteger(episode) && episode > 0).map((episode: number) => ({
+          title: seasonList.length > 1 ? `Season ${seasonNumber} · Episode ${episode}` : `Episode ${episode}`,
+          season: seasonNumber,
+          episode,
+        }));
+      });
 
   return {
     anime: {
@@ -91,6 +123,7 @@ const getAnimeDetails = async (slug: string): Promise<IAnimeDetails> => {
         producers: Array.isArray(subject?.producers) ? subject.producers : [],
       },
     },
+    downloadInfo: { isMovie, languages: uniqueLanguageEntries, episodes: downloadEpisodes },
     seasons: [],
     mostPopularAnimes: [],
     relatedAnimes: [],
