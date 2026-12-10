@@ -29,7 +29,9 @@ function toMedia(item: any, section: string): MediaList | null {
       : "TV";
   const year = Number(String(item.year || "").slice(0, 4)) || null;
   return {
-    id: String(item.slug),
+    id: Number(item.subject_id) || 0,
+    slug: String(item.slug),
+    subjectId: String(item.subject_id),
     title: { english: title, romaji: title, native: null },
     coverImage: { large: poster, extraLarge: poster, color: null },
     bannerImage: poster || null,
