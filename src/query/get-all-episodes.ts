@@ -174,7 +174,7 @@ const getAllEpisodes = async (animeId: string): Promise<IEpisodesData> => {
     });
 
     if (episodeList.length === 0) {
-      return await fetchAniListEpisodesFallback(animeId);
+      return { totalEpisodes: 0, episodes: [], availableProviders: [] };
     }
 
     const normalizedRawResponse: EpisodeResponse = {
@@ -195,7 +195,7 @@ const getAllEpisodes = async (animeId: string): Promise<IEpisodesData> => {
       `Upstream /episodes API failed for animeId ${animeId}. Using AniList fallback:`,
       err,
     );
-    return await fetchAniListEpisodesFallback(animeId);
+    return { totalEpisodes: 0, episodes: [], availableProviders: [] };
   }
 };
 
