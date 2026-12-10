@@ -60,6 +60,9 @@ export function buildStreamProxyUrl(options: {
   headers?: Record<string, string>;
   playlistKey?: string;
 }): string {
+  // Same-origin MovieBox stream proxy URLs are already CORS-safe; do not wrap them again.
+  if (options.url.startsWith("/")) return options.url;
+
   const proxyBase = isLocalProxyActive()
     ? `${LOCAL_PROXY_BASE_URL}/proxy`
     : "/api/proxy";
