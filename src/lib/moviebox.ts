@@ -6,11 +6,10 @@ export const MOVIEBOX_API_BASE_URL = (
 ).replace(/\/+$/, "");
 
 export async function movieboxGet<T = any>(path: string): Promise<T> {
-  const response = await fetch(`${MOVIEBOX_API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
-    cache: "no-store",
-    redirect: "follow",
-    headers: { Accept: "application/json" },
-  });
+  const response = await fetch(
+    `${MOVIEBOX_API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`,
+    { cache: "no-store", redirect: "follow", headers: { Accept: "application/json" } },
+  );
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new Error(`MovieBox API ${response.status}: ${body.slice(0, 300)}`);
@@ -40,8 +39,7 @@ function titleScore(candidate: string, titles: string[]): number {
     else {
       const words = new Set(t.split(" ").filter((w) => w.length > 2));
       const matches = c.split(" ").filter((w) => w.length > 2 && words.has(w)).length;
-      const score = words.size ? Math.round((matches / words.size) * 60) : 0;
-      best = Math.max(best, score);
+      best = Math.max(best, words.size ? Math.round((matches / words.size) * 60) : 0);
     }
   }
   return best;
@@ -66,24 +64,33 @@ export interface MovieBoxEpisodesPayload {
   availableProviders: string[];
 }
 
-function getDetailData(detail: any): any {
-  return detail?.data || detail?.result?.data || detail?.result || detail || {};
+function unwrap(value: any): any {
+  return value?.data ?? value?.result?.data ?? value?.result ?? value ?? {};
 }
 
-function getSeasonList(detail: any): any[] {
-  const data = getDetailData(detail);
-  const resource = data?.resource || data?.subject?.resource || data?.data?.resource || {};
-  const seasons = resource?.seasons || resource?.seasonList || resource?.data?.seasons || [];
-  return Array.isArray(seasons) ? seasons : [];
+function getArray(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.items)) return value.items;
+  if (Array.isArray(value?.results)) return value.results;
+  if (Array.isArray(value?.list)) return value.list;
+  if (Array.isArray(value?.data)) return value.data;
+  if (Array.isArray(value?.data?.items)) return value.data.items;
+  return [];
 }
 
-function episodeNumber(item: any): number {
-  return Number(item?.ep ?? item?.episode ?? item?.epNum ?? item?.number ?? item?.index) || 0;
-}
-
-function makeEpisodeId(subjectId: string, detailPath: string, season: number, episode: number): string {
-  const query = new URLSearchParams({ detail_path: detailPath, se: String(season) });
-  return `/watch/moviebox/${encodeURIComponent(subjectId)}/sub/${episode}?${query.toString()}`;
+function makeEpisodeId(
+  subjectId: string,
+  detailPath: string,
+  season: number,
+  episode: number,
+  isMovie = false,
+): string {
+  const query = new URLSearchParams({
+    detail_path: detailPath,
+    se: String(season),
+    ep: String(episode),
+  });
+  return `/watch/moviebox/${encodeURIComponent(subjectId)}/sub/${isMovie ? 1 : episode}?${query.toString()}`;
 }
 
 export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieBoxEpisodesPayload> {
@@ -95,17 +102,17 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
     media.title?.romaji,
     media.title?.native,
     ...(media.synonyms || []),
-  ].filter((v): v is string => Boolean(v));
+  ].filter((value): value is string => Boolean(value));
 
   let selected: any = null;
   let selectedScore = 0;
   for (const title of titles) {
-    const result = await movieboxGet<any>(`/search?q=${encodeURIComponent(title)}&page=1`);
-    const items = Array.isArray(result?.items) ? result.items : [];
-    for (const item of items) {
-      const score = titleScore(item?.name || item?.title, titles);
-      if (item?.subject_id && item?.slug && score > selectedScore) {
-        selected = item;
+    const searchResult = await movieboxGet<any>(`/search?q=${encodeURIComponent(title)}&page=1`);
+    for (const item of getArray(searchResult)) {
+      const candidate = item?.subject || item;
+      const score = titleScore(candidate?.title || candidate?.name, titles);
+      if (candidate?.subject_id && score > selectedScore) {
+        selected = candidate;
         selectedScore = score;
       }
     }
@@ -116,68 +123,56 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
     throw new Error(`No confident MovieBox match found for ${titles[0] || anilistId}`);
   }
 
-  const detail = await movieboxGet<any>(`/detail/${encodeURIComponent(selected.slug)}`);
-  const data = getDetailData(detail);
-  const subjectType = Number(data?.subject?.subjectType);
-  const isSeries = subjectType === 2 || subjectType === 7;
+  const subjectId = String(selected.subject_id);
+  const detail = unwrap(await movieboxGet<any>(`/detail/${encodeURIComponent(subjectId)}`));
+  const detailPath = String(
+    detail?.detail_path || detail?.detailPath || selected?.detail_path || selected?.detailPath || "",
+  );
+  if (!detailPath) throw new Error("MovieBox detail response did not include detail_path");
+
+  const subjectType = Number(detail?.subject_type ?? detail?.subjectType ?? selected?.subject_type);
+  const isMovie = subjectType === 1 || media.format === "MOVIE";
   const episodes: MovieBoxEpisode[] = [];
 
-  if (!isSeries && media.format === "MOVIE") {
+  if (isMovie) {
     episodes.push({
       title: "Movie",
-      episodeId: makeEpisodeId(String(selected.subject_id), selected.slug, 0, 0),
+      episodeId: makeEpisodeId(subjectId, detailPath, 0, 0, true),
       number: 1,
       isFiller: false,
       hasSub: true,
       hasDub: false,
     });
   } else {
-    const seasons = getSeasonList(detail);
+    const episodeResponse = unwrap(await movieboxGet<any>(`/episodes/${encodeURIComponent(subjectId)}`));
+    const seasons = getArray(episodeResponse?.seasons ?? episodeResponse);
+    let displayNumber = 0;
+
     for (let index = 0; index < seasons.length; index++) {
       const season = seasons[index];
-      const seasonNumber = Number(season?.se) || index + 1;
-      const seasonEpisodes = Array.isArray(season?.episodes) ? season.episodes : [];
-      const numbers = seasonEpisodes.map(episodeNumber).filter((n: number) => n > 0);
-      if (numbers.length) {
-        for (const item of seasonEpisodes) {
-          const number = episodeNumber(item);
-          if (!number) continue;
-          episodes.push({
-            title: item?.title || item?.name || `Episode ${number}`,
-            episodeId: makeEpisodeId(String(selected.subject_id), selected.slug, seasonNumber, number),
-            number,
-            isFiller: false,
-            hasSub: true,
-            hasDub: false,
-          });
-        }
-      } else {
-        const maxEp = Number(season?.maxEp) || 0;
-        for (let number = 1; number <= Math.min(maxEp, 500); number++) {
-          episodes.push({
-            title: `Episode ${number}`,
-            episodeId: makeEpisodeId(String(selected.subject_id), selected.slug, seasonNumber, number),
-            number,
-            isFiller: false,
-            hasSub: true,
-            hasDub: false,
-          });
-        }
-      }
-    }
+      const seasonNumber = Number(season?.season ?? season?.se ?? season?.seasonNumber) || index + 1;
+      const episodeCount = Number(
+        season?.episode_count ?? season?.episodeCount ?? season?.maxEp ?? season?.episodes?.length,
+      );
+      if (!Number.isFinite(episodeCount) || episodeCount <= 0) continue;
 
-    if (!episodes.length) {
-      const count = Number(media.episodes) || 0;
-      for (let number = 1; number <= Math.min(count, 500); number++) {
+      for (let episode = 1; episode <= Math.min(episodeCount, 500); episode++) {
+        displayNumber++;
         episodes.push({
-          title: `Episode ${number}`,
-          episodeId: makeEpisodeId(String(selected.subject_id), selected.slug, 1, number),
-          number,
+          title: seasons.length > 1
+            ? `Season ${seasonNumber} · Episode ${episode}`
+            : `Episode ${episode}`,
+          episodeId: makeEpisodeId(subjectId, detailPath, seasonNumber, episode),
+          number: displayNumber,
           isFiller: false,
           hasSub: true,
           hasDub: false,
         });
       }
+    }
+
+    if (!episodes.length) {
+      throw new Error("MovieBox did not return any season or episode information");
     }
   }
 
@@ -186,7 +181,7 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
     totalEpisodes: episodes.length,
     episodes,
     rawResponse: {
-      mappings: { anilistId, subjectId: String(selected.subject_id), detailPath: selected.slug },
+      mappings: { anilistId, subjectId, detailPath },
       providers: { moviebox: { episodes: providerEpisodes } },
     },
     availableProviders: ["moviebox"],
