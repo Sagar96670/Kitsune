@@ -26,9 +26,9 @@ export async function GET(request: NextRequest) {
 
     const [streamResponse, captionResponse, detailResponse] = await Promise.all([
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}?${query.toString()}`),
-      movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`)
+      movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`, 2500)
         .catch(() => ({ captions: [] })),
-      movieboxGet<any>(`/detail/${encodeURIComponent(detailPath)}`).catch(() => null),
+      movieboxGet<any>(`/detail/${encodeURIComponent(detailPath)}`, 2500).catch(() => null),
     ]);
 
     const detailData = detailResponse?.data ?? detailResponse;
