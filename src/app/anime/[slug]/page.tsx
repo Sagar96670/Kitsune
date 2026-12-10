@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import Image from "next/image";
 
 import parse from "html-react-parser";
 import Container from "@/components/container";
@@ -110,50 +109,64 @@ const Page = () => {
     <Loading />
   ) : (
     <div className="w-full z-50">
-      <div className="h-[30vh] md:h-[40vh] w-full relative ">
-        <Image
-          src={
-            anime.anime.info.bannerImage || anime.anime.info.poster
-          }
-          alt={anime.anime.info.name}
-          height={100}
-          width={100}
-          className="h-full w-full object-cover"
-          unoptimized
-        />
-
-        <WatchTrailer
-          videoHref={anime.anime.info.promotionalVideos[0]?.source}
-        />
-        <div className="absolute h-full w-full inset-0 m-auto bg-gradient-to-r from-slate-900 to-transparent"></div>
+      <div className="w-full">
+        <div className="relative h-[24vh] md:h-[38vh] w-full overflow-hidden bg-slate-950">
+          {anime.anime.info.bannerImage && (
+            <img
+              src={anime.anime.info.bannerImage}
+              alt={`${anime.anime.info.name} banner`}
+              className="h-full w-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />
+        </div>
+        {anime.anime.info.promotionalVideos[0]?.source && (
+          <div className="mx-auto -mt-8 relative z-10 w-[calc(100%-2rem)] max-w-5xl">
+            <WatchTrailer
+              videoHref={anime.anime.info.promotionalVideos[0].source}
+              inline
+            />
+          </div>
+        )}
       </div>
       <Container className="z-50 md:space-y-10 pb-20">
-        <div className="flex md:mt-[-9.375rem] mt-[-6.25rem] md:flex-row flex-col md:items-end md:gap-20 gap-10 ">
-          <AnimeCard
-            title={anime.anime.info.name}
-            poster={anime.anime.info.poster}
-            href={`${ROUTES.ANIME_DETAILS}/${anime.anime.info.id}`}
-            displayDetails={false}
-            variant="lg"
-            className="shrink-0"
-          />
-          <div className="flex flex-col md:gap-5 gap-2 pb-16">
-            <h1 className="md:text-5xl text-2xl md:font-black font-extrabold z-[9]">
+        <div className="flex flex-col gap-4 pt-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl md:text-4xl font-extrabold">
               {anime.anime.info.name}
             </h1>
-            <div className="flex items-center gap-5">
-              <WatchButton />
-              {auth && (
-                <Select
-                  placeholder="Add to list"
-                  value={selected || normalizeStatus(bookmarks?.[0]?.status)}
-                  options={SelectOptions}
-                  onChange={handleSelect}
-                  placeholderIcon={Heart}
-                />
-              )}
-            </div>
+            <WatchButton />
+            {auth && (
+              <Select
+                placeholder="Add to list"
+                value={selected || normalizeStatus(bookmarks?.[0]?.status)}
+                options={SelectOptions}
+                onChange={handleSelect}
+                placeholderIcon={Heart}
+              />
+            )}
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {anime.anime.info.stats.duration && anime.anime.info.stats.duration !== "N/A" && (
+              <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1">
+                {anime.anime.info.stats.duration}
+              </span>
+            )}
+            {anime.anime.moreInfo.languages?.map((language) => (
+              <span key={language} className="rounded-full border border-pink-500/40 bg-pink-500/10 px-3 py-1 text-pink-200">
+                {language}
+              </span>
+            ))}
+          </div>
+          {!!anime.anime.moreInfo.genres.length && (
+            <div className="flex flex-wrap gap-2">
+              {anime.anime.moreInfo.genres.map((genre) => (
+                <span key={genre} className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-200">
+                  {genre}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="flex items-center justify-start w-fit text-2xl h-fit">
@@ -197,15 +210,6 @@ const Page = () => {
               <div className="grid grid-cols-2 w-full md:text-base text-xs gap-y-2 gap-x-20 md:gap-x-0">
                 <h3>Aired</h3>
                 <span>{anime.anime.moreInfo.aired}</span>
-
-                <h3>Rating</h3>
-                <span>{anime.anime.info.stats.rating}</span>
-
-                <h3>Genres</h3>
-                <span>{anime.anime.moreInfo.genres.join(", ")}</span>
-
-                <h3>Type</h3>
-                <span>{anime.anime.info.stats.type}</span>
 
                 <h3>Status</h3>
                 <span>{anime.anime.moreInfo.status}</span>
