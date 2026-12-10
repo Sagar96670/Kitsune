@@ -86,6 +86,7 @@ const getAnimeDetails = async (slug: string): Promise<IAnimeDetails> => {
         status: subject?.status || "N/A",
         malscore: rating,
         genres,
+        languages,
         studios: subject?.studio || subject?.director || "N/A",
         producers: Array.isArray(subject?.producers) ? subject.producers : [],
       },
