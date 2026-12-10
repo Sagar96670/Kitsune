@@ -4,7 +4,12 @@ export interface IAnimeDetails {
   mostPopularAnimes: MostPopularAnime[];
   relatedAnimes: RelatedAnime[];
   recommendedAnimes: RecommendedAnime[];
+  downloadInfo?: DownloadInfo;
 }
+
+export interface DownloadLanguage { name: string; subjectId: string; detailPath: string; }
+export interface DownloadEpisode { title: string; season: number; episode: number; }
+export interface DownloadInfo { isMovie: boolean; languages: DownloadLanguage[]; episodes: DownloadEpisode[]; }
 
 export interface Season {
   id: string;
