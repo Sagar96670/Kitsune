@@ -59,13 +59,23 @@ export async function GET(request: NextRequest) {
     const resolvedSeason = Number(streamData?.se ?? streamData?.season ?? se);
     const resolvedEpisode = Number(streamData?.ep ?? streamData?.episode ?? ep);
 
-    const streams = rawStreams
+    const orderedSources = rawStreams
       .filter((source: any) => source?.url)
+      .sort((a: any, b: any) =>
+        (Number.parseInt(String(b?.resolution || b?.quality || "0"), 10) || 0) -
+        (Number.parseInt(String(a?.resolution || a?.quality || "0"), 10) || 0),
+      );
+    const seenQualities = new Set<string>();
+    const streams = orderedSources
+      .filter((source: any) => {
+        const quality = String(source?.resolution || source?.quality || "best");
+        if (seenQualities.has(quality)) return false;
+        seenQualities.add(quality);
+        return true;
+      })
       .map((source: any, index: number) => {
-        // The API reports resolution as e.g. "1080p"; its proxy accepts the same value.
-        const quality = String(
-          source?.resolution || source?.quality || source?.resolutions || "best",
-        );
+        // Preserve MovieBox's exact resolution token for its proxy endpoint.
+        const quality = String(source?.resolution || source?.quality || "best");
         const proxyParams = new URLSearchParams({
           subject_id: subjectId,
           detail_path: detailPath,
