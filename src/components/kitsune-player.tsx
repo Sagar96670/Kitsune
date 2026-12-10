@@ -494,7 +494,31 @@ function KitsunePlayer({
         }),
       ],
       settings: [
-        // Configure settings panel items
+        // Quality selector inside the gear/settings panel.
+        ...(episodeInfo?.sources?.length
+          ? [{
+              width: 250,
+              html: "Quality",
+              tooltip: episodeInfo.sources[0]?.quality || episodeInfo.sources[0]?.server || "Auto",
+              selector: episodeInfo.sources.map((source, index) => ({
+                html: source.quality || source.server || `Source ${index + 1}`,
+                url: buildStreamProxyUrl({
+                  url: source.url,
+                  referer: source.referer || episodeInfo?.headers?.Referer,
+                  headers: source.headers,
+                  playlistKey: source.playlist_key,
+                }),
+                default: index === 0,
+              })),
+              onSelect: function(item: any) {
+                if (item.url && typeof item.url === "string") {
+                  art.switchQuality(item.url, item.html || "Quality");
+                  return item.html || "Quality";
+                }
+                return item.html || "Quality";
+              },
+            }]
+          : []),
         {
           width: 250,
           html: "Subtitle",
