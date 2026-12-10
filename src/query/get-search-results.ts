@@ -1,6 +1,6 @@
 import { SEARCH_ANIME } from "@/constants/query-keys";
 import { api } from "@/lib/api";
-import { IAnimeSearch, SearchAnimeParams } from "@/types/anime";
+import { IAnimeSearch, SearchAnimeParams, Type } from "@/types/anime";
 import { MediaList, PaginatedResponse } from "@/types/miruro-api";
 import { useQuery } from "@tanstack/react-query";
 
@@ -21,7 +21,7 @@ const searchAnime = async (params: SearchAnimeParams): Promise<IAnimeSearch> => 
       jname: String(item.originalTitle || item.title || item.name || ""),
       poster: String(item.poster_url || item.cover?.url || item.image?.url || ""),
       episodes: { sub: 0, dub: 0 },
-      type: item.subjectType === 1 ? "Movie" : "TV",
+      type: item.subjectType === 1 ? Type.Movie : Type.Tv,
     }));
 
   const total = Number(data.total || rawItems.length);
