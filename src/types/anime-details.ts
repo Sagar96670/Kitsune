@@ -79,6 +79,7 @@ export interface MoreInfo {
   status: string;
   malscore: string;
   genres: string[];
+  languages: string[];
   studios: string;
   producers: string[];
 }
