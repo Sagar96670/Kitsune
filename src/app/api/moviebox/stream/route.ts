@@ -24,12 +24,23 @@ export async function GET(request: NextRequest) {
       ep: String(ep),
     });
 
-    const [streamResponse, captionResponse] = await Promise.all([
+    const [streamResponse, captionResponse, detailResponse] = await Promise.all([
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}?${query.toString()}`),
       movieboxGet<any>(`/api/stream/${encodeURIComponent(subjectId)}/captions?${query.toString()}`)
         .catch(() => ({ captions: [] })),
+      movieboxGet<any>(`/detail/${encodeURIComponent(detailPath)}`),
     ]);
 
+    const detailData = detailResponse?.data ?? detailResponse;
+    const detailSubject = detailData?.subject ?? {};
+    const languageTracks = (Array.isArray(detailSubject?.dubs) ? detailSubject.dubs : [])
+      .filter((dub: any) => dub?.subjectId && dub?.detailPath && dub?.lanName)
+      .map((dub: any) => ({
+        name: String(dub.lanName),
+        subjectId: String(dub.subjectId),
+        detailPath: String(dub.detailPath),
+        isCurrent: String(dub.subjectId) === subjectId,
+      }));
     // MovieBox API returns sources[] plus se/ep/has_resource at the root.
     const streamData = streamResponse?.data ?? streamResponse;
     const captionData = captionResponse?.data ?? captionResponse;
@@ -105,6 +116,7 @@ export async function GET(request: NextRequest) {
       headers: {},
       resolvedSeason,
       resolvedEpisode,
+      moviebox: { subjectId, detailPath, season: resolvedSeason, episode: resolvedEpisode, languages: languageTracks },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
     return NextResponse.json({
