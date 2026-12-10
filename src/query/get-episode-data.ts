@@ -42,6 +42,7 @@ const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
       url: source.url,
       type: source.type || "mp4",
       server: source.server || "MovieBox",
+      quality: source.quality || "",
       referer: "",
       headers: {},
     }));
