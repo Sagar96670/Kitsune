@@ -70,6 +70,9 @@ function KitsunePlayer({
   const artContainerRef = useRef<HTMLDivElement>(null); // Ref for the mounting div
   const artInstanceRef = useRef<Artplayer | null>(null); // Ref for the ArtPlayer instance
   const hlsInstanceRef = useRef<Hls | null>(null); // Ref for the Hls.js instance
+  const [activeLanguageLabel, setActiveLanguageLabel] = useState(
+    episodeInfo?.moviebox?.languages?.find((language) => language.isCurrent)?.name || "Original Audio",
+  );
 
   const isAutoSkipEnabledRef = useRef<boolean>(autoSkip);
   const animeInfoRef = useRef(animeInfo);
@@ -410,6 +413,25 @@ function KitsunePlayer({
 
     let currentHlsInstanceForCleanup: Hls | null = null;
 
+    const switchStreamKeepingPosition = (player: Artplayer, url: string) => {
+      const video = player.template.$video as HTMLVideoElement | undefined;
+      const resumeAt = player.currentTime;
+      const wasPlaying = !player.paused;
+      if (video) {
+        const restorePosition = () => {
+          if (Number.isFinite(resumeAt) && resumeAt > 0 && video.duration > resumeAt) {
+            try { video.currentTime = resumeAt; } catch { /* Wait for a seekable range. */ }
+          }
+        };
+        const resumePlayback = () => {
+          if (wasPlaying) void video.play().catch(() => undefined);
+        };
+        video.addEventListener("loadedmetadata", restorePosition, { once: true });
+        video.addEventListener("canplay", resumePlayback, { once: true });
+      }
+      player.switchQuality(url);
+    };
+
     // Combine All Options
     const finalOptions: Option = {
       container: artContainerRef.current,
@@ -542,14 +564,22 @@ function KitsunePlayer({
                     return item.html || "Language";
                   }
 
-                  await art.switchQuality(qualityOptions[0].url);
+                  try {
+                    localStorage.setItem(`kitsune:moviebox-language:${animeInfo.id}`, JSON.stringify({
+                      subjectId: String(item.subjectId),
+                      detailPath: String(item.detailPath),
+                      name: String(item.html || "Selected Audio"),
+                    }));
+                  } catch { /* Keep current selection for this player session. */ }
+                  setActiveLanguageLabel(String(item.html || "Selected Audio"));
+                  switchStreamKeepingPosition(art, qualityOptions[0].url);
                   (art.setting as any).update({
                     name: "moviebox-quality",
                     html: "Quality",
                     tooltip: qualityOptions[0].html,
                     selector: qualityOptions,
                     onSelect: function(quality: any) {
-                      if (quality.url) art.switchQuality(quality.url);
+                      if (quality.url) switchStreamKeepingPosition(art, quality.url);
                       return quality.html || "Quality";
                     },
                   });
@@ -586,7 +616,7 @@ function KitsunePlayer({
               })),
               onSelect: function(item: any) {
                 if (item.url && typeof item.url === "string") {
-                  art.switchQuality(item.url);
+                  switchStreamKeepingPosition(art, item.url);
                 }
                 return item.html || "Quality";
               },
@@ -933,6 +963,11 @@ function KitsunePlayer({
         rest.className ?? "",
       )}
     >
+      {episodeInfo?.moviebox?.languages?.length ? (
+        <div className="absolute left-3 top-3 z-20 rounded-md bg-black/75 px-2.5 py-1 text-xs font-semibold text-white shadow">
+          Audio: {activeLanguageLabel}
+        </div>
+      ) : null}
       <div ref={artContainerRef} className="w-full h-full">
         {!uri && (
           <div
