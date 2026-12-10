@@ -100,4 +100,6 @@ export const useGetAllEpisodes = (animeId: string) =>
     queryFn: () => getAllEpisodes(animeId),
     queryKey: [GET_ALL_EPISODES, animeId],
     enabled: !!animeId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
