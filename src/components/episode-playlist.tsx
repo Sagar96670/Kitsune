@@ -17,6 +17,7 @@ type Props = {
   episodes: IEpisodes;
   isLoading: boolean;
   bookmarks?: Bookmark[] | null;
+  isMovie?: boolean;
 };
 
 const EpisodePlaylist = ({
@@ -26,6 +27,7 @@ const EpisodePlaylist = ({
   episodes,
   isLoading,
   bookmarks,
+  isMovie = false,
 }: Props) => {
   const searchParams = useSearchParams();
 
@@ -157,9 +159,9 @@ const EpisodePlaylist = ({
     episodes && (
       <div className="col-span-1 flex flex-col w-full gap-5 border-[.0313rem] border-secondary rounded-md overflow-hidden min-h-[20vh] sm:min-h-[30vh] md:min-h-[40vh] lg:min-h-[60vh] max-h-[500px]">
         <div className="h-fit bg-[#18181a] px-5 py-3">
-          <h3 className="text-lg font-semibold"> Episode Playlist</h3>
+          <h3 className="text-lg font-semibold">{isMovie ? "Movie" : "Episode Playlist"}</h3>
           <span className="text-sm font-thin">{title}</span>
-          <div className="flex flex-row w-full items-center justify-between gap-2 mt-2">
+          {!isMovie && <div className="flex flex-row w-full items-center justify-between gap-2 mt-2">
             <Input
               placeholder="Search Episode"
               value={search}
@@ -173,7 +175,7 @@ const EpisodePlaylist = ({
               options={groupOptions()}
               className="w-1/2"
             />
-          </div>
+          </div>}
         </div>
         <div
           ref={scrollContainerRef}
@@ -189,6 +191,7 @@ const EpisodePlaylist = ({
                   episode={episode}
                   animeId={animeId}
                   watchedEpisodes={bookmarks?.[0].expand.watchHistory}
+                  isMovie={isMovie}
                 />
               </div>
             ))}
