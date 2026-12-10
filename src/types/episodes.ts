@@ -62,6 +62,7 @@ export interface Source {
   url: string;
   type: string;
   server?: string;
+  quality?: string;
   referer?: string;
   headers?: Record<string, string>;
   playlist_key?: string;
