@@ -20,9 +20,14 @@ const getEpisodeData = async (episodeId: string): Promise<IEpisodeSource> => {
   const parts = parsed.pathname.split("/");
   const subjectId = decodeURIComponent(parts[3] || "");
   const category = parts[4] || "sub";
-  const episodeValue = Number(parts[5]);
+  const pathEpisode = Number(parts[5]);
+  const queryEpisode = parsed.searchParams.has("ep")
+    ? Number(parsed.searchParams.get("ep"))
+    : NaN;
   const seasonValue = Number(parsed.searchParams.get("se"));
-  const episode = Number.isFinite(episodeValue) ? episodeValue : 1;
+  const episode = Number.isFinite(queryEpisode)
+    ? queryEpisode
+    : Number.isFinite(pathEpisode) ? pathEpisode : 1;
   const season = Number.isFinite(seasonValue) ? seasonValue : 1;
   const detailPath = parsed.searchParams.get("detail_path") || "";
 
