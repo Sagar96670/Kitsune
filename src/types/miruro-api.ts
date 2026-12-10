@@ -238,6 +238,7 @@ export interface SearchSuggestionsResponse {
 
 export interface ProviderEpisodeItem {
   id: string;
+  episodeId?: string;
   number: number;
   title?: string;
   image?: string;
