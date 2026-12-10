@@ -1,109 +1,45 @@
 "use client";
 
+import { useMemo } from "react";
 import ContinueWatching from "@/components/continue-watching";
-import FeaturedCollection from "@/components/featured-collection";
-import { useGetSpotlightAnime } from "@/query/get-spotlight-anime";
-import { useGetRecentAnime } from "@/query/get-recent-anime";
-import { useGetPopularAnime } from "@/query/get-popular-anime";
-import { useGetTrendingAnime } from "@/query/get-trending-anime";
-import { useGetUpcomingAnime } from "@/query/get-upcoming-anime";
+import { useGetMovieBoxHome } from "@/query/get-moviebox-home";
 import dynamic from "next/dynamic";
-
-// Dynamically import components
-const HeroSection = dynamic(() => import("@/components/hero-section"));
-const LatestEpisodesAnime = dynamic(
-  () => import("@/components/latest-episodes-section"),
-);
-const AnimeSchedule = dynamic(() => import("@/components/anime-schedule"));
-const AnimeSections = dynamic(() => import("@/components/anime-sections"));
-
-import React, { useState, useMemo } from "react";
-
 import RecentCommentsSection from "@/components/recent-comments-section";
 
+const HeroSection = dynamic(() => import("@/components/hero-section"));
+const AnimeSections = dynamic(() => import("@/components/anime-sections"));
+
 export default function Home() {
-  const [trendingPage, setTrendingPage] = useState(1);
-  const [upcomingPage, setUpcomingPage] = useState(1);
+  const { data, isLoading } = useGetMovieBoxHome();
+  const sections = data?.sections || [];
 
-  const { data: spotlightList = [], isLoading: isLoadingSpotlight } =
-    useGetSpotlightAnime();
-  const { data: recentRes, isLoading: isLoadingRecent } = useGetRecentAnime();
-  const { data: popularRes, isLoading: isLoadingPopular } =
-    useGetPopularAnime();
-  const { data: trendingRes, isLoading: isLoadingTrending } =
-    useGetTrendingAnime(trendingPage, 14);
-  const { data: upcomingRes, isLoading: isLoadingUpcoming } =
-    useGetUpcomingAnime(upcomingPage, 14);
-
-  const recentList = recentRes?.results || [];
-  const popularList = popularRes?.results || [];
-  const trendingList = trendingRes?.results || [];
-  const upcomingList = upcomingRes?.results || [];
-
-  // Store first 3 records into dedicated variables so pagination page changes in other sections don't re-trigger FeaturedCollection
-  const featuredFavoriteList = useMemo(
-    () => popularList.slice(0, 3),
-    [popularList.length > 0 ? popularList[0]?.id : null],
+  const banner = useMemo(
+    () => sections.find((section) => section.section.toLowerCase() === "banner")?.items || [],
+    [sections],
   );
-  const featuredPopularList = useMemo(
-    () => popularList.slice(3, 6),
-    [popularList.length > 0 ? popularList[0]?.id : null],
-  );
-  const featuredRecentList = useMemo(
-    () => recentList.slice(0, 3),
-    [recentList.length > 0 ? recentList[0]?.id : null],
+  const contentSections = useMemo(
+    () => sections.filter((section) => section.section.toLowerCase() !== "banner" && section.items.length > 0),
+    [sections],
   );
 
   return (
     <div className="flex flex-col bg-[#121212]">
-      <HeroSection
-        spotlightAnime={spotlightList}
-        isDataLoading={isLoadingSpotlight}
-      />
-
-      <LatestEpisodesAnime loading={isLoadingRecent} />
-
+      <HeroSection spotlightAnime={banner} isDataLoading={isLoading} />
       <ContinueWatching loading={false} />
-
-      <FeaturedCollection
-        loading={isLoadingPopular || isLoadingRecent}
-        featuredAnime={[
-          {
-            title: "Most Favorite Anime",
-            anime: featuredFavoriteList,
-          },
-          {
-            title: "Most Popular Anime",
-            anime: featuredPopularList,
-          },
-          {
-            title: "Recent Completed Anime",
-            anime: featuredRecentList,
-          },
-        ]}
-      />
-
-      <AnimeSections
-        title="Trending Anime"
-        animeList={trendingList}
-        loading={isLoadingTrending}
-        page={trendingPage}
-        hasNextPage={trendingRes?.hasNextPage}
-        onPageChange={(p) => setTrendingPage(p)}
-      />
-
+      {contentSections.map((section) => (
+        <AnimeSections
+          key={section.section}
+          title={section.section}
+          animeList={section.items}
+          loading={isLoading}
+        />
+      ))}
+      { !isLoading && !banner.length && !contentSections.length && (
+        <div className="px-6 py-20 text-center text-gray-300">
+          MovieBox catalogue is temporarily unavailable. Please try again shortly.
+        </div>
+      )}
       <RecentCommentsSection />
-
-      <AnimeSchedule />
-
-      <AnimeSections
-        title="Upcoming Animes"
-        animeList={upcomingList}
-        loading={isLoadingUpcoming}
-        page={upcomingPage}
-        hasNextPage={upcomingRes?.hasNextPage}
-        onPageChange={(p) => setUpcomingPage(p)}
-      />
     </div>
   );
 }
