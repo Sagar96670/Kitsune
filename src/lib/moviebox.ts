@@ -276,3 +276,56 @@ export async function resolveMovieBoxEpisodes(anilistId: number): Promise<MovieB
     availableProviders: ["moviebox"],
   };
 }
+export async function resolveMovieBoxEpisodesBySlug(detailPath: string): Promise<MovieBoxEpisodesPayload> {
+  const response = await movieboxGet<any>(`/detail/${encodeURIComponent(detailPath)}`);
+  const detail = unwrap(response);
+  const subject = detail?.subject || {};
+  const resource = detail?.resource || {};
+  const subjectId = String(subject?.subjectId || subject?.subject_id || "");
+  if (!subjectId) throw new Error("MovieBox detail response did not include a subject ID");
+
+  const seasons = extractSeasons(resource);
+  const isMovie = Number(subject?.subjectType ?? subject?.subject_type) === 1 || !seasons.length;
+  const episodes: MovieBoxEpisode[] = [];
+
+  if (isMovie) {
+    episodes.push({
+      title: "Movie",
+      episodeId: makeEpisodeId(subjectId, detailPath, 0, 0, true),
+      number: 1,
+      isFiller: false,
+      hasSub: true,
+      hasDub: false,
+    });
+  } else {
+    let displayNumber = 0;
+    for (let index = 0; index < seasons.length; index++) {
+      const season = seasons[index];
+      const seasonNumber = Number(season?.se ?? season?.season ?? season?.seasonNumber) || index + 1;
+      for (const item of episodeNumbers(season)) {
+        displayNumber++;
+        episodes.push({
+          title: item.title || (seasons.length > 1
+            ? `Season ${seasonNumber} · Episode ${item.episode}`
+            : `Episode ${item.episode}`),
+          episodeId: makeEpisodeId(subjectId, detailPath, seasonNumber, item.episode),
+          number: displayNumber,
+          isFiller: false,
+          hasSub: true,
+          hasDub: false,
+        });
+      }
+    }
+  }
+
+  if (!episodes.length) throw new Error("MovieBox did not return any playable episodes");
+  return {
+    totalEpisodes: episodes.length,
+    episodes,
+    rawResponse: {
+      mappings: { anilistId: 0, subjectId, detailPath },
+      providers: { moviebox: { episodes: { sub: episodes, dub: [] } } },
+    },
+    availableProviders: ["moviebox"],
+  };
+}
