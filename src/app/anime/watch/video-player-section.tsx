@@ -76,7 +76,7 @@ const VideoPlayerSection = () => {
             (e: any) => Number(e.number) === targetEpByNumber.number,
           )
         : null;
-      setSelectedEpisode(matchInCurProv?.id || targetEpByNumber.episodeId);
+      setSelectedEpisode(matchInCurProv?.episodeId || matchInCurProv?.id || targetEpByNumber.episodeId);
       setUseFallback(false);
     }
   }, [
@@ -164,8 +164,8 @@ const VideoPlayerSection = () => {
         const targetEp = pData.find(
           (ep: any) => Number(ep.number) === currentEpNumber,
         );
-        if (targetEp?.id) {
-          setSelectedEpisode(targetEp.id);
+        if (targetEp?.episodeId || targetEp?.id) {
+          setSelectedEpisode(targetEp.episodeId || targetEp.id);
           break;
         }
       }
@@ -191,8 +191,9 @@ const VideoPlayerSection = () => {
       const candidate = pData.find(
         (ep: any) => Number(ep.number) === currentEpNumber,
       );
-      if (candidate?.id && !nextFailed.has(candidate.id)) {
-        setSelectedEpisode(candidate.id);
+      const candidateId = candidate?.episodeId || candidate?.id;
+      if (candidateId && !nextFailed.has(candidateId)) {
+        setSelectedEpisode(candidateId);
         return;
       }
     }
@@ -331,13 +332,14 @@ const VideoPlayerSection = () => {
     const pData = rawProviders[pName]?.episodes?.[category] || [];
     const targetEp =
       pData.find((ep: any) => Number(ep.number) === currentEpNumber) || pData[0];
-    if (targetEp?.id) {
+    const targetEpisodeId = targetEp?.episodeId || targetEp?.id;
+    if (targetEpisodeId) {
       setFailedEpisodeIds((prev) => {
         const next = new Set(prev);
-        next.delete(targetEp.id);
+        next.delete(targetEpisodeId);
         return next;
       });
-      setSelectedEpisode(targetEp.id);
+      setSelectedEpisode(targetEpisodeId);
     }
   };
 
