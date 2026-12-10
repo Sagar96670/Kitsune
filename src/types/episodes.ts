@@ -23,6 +23,18 @@ export interface IEpisodeSource {
   sources: Source[];
   anilistID: number;
   malID: number;
+  moviebox?: {
+    subjectId: string;
+    detailPath: string;
+    season: number;
+    episode: number;
+    languages: {
+      name: string;
+      subjectId: string;
+      detailPath: string;
+      isCurrent: boolean;
+    }[];
+  };
 }
 
 export interface IEpisodeServers {
