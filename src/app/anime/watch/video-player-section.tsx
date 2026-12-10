@@ -136,7 +136,7 @@ const VideoPlayerSection = () => {
   const cleanParts = activeEpisodeId.replace(/^\//, "").split("/");
   const currentProviderName = cleanParts[1] || providerNames[0] || "";
   const activeCategory: "sub" | "dub" =
-    cleanParts[3] === "dub" ? "dub" : preferredCategory;
+    cleanParts[3] === "dub" ? "dub" : "sub";
 
   const parsedEpFromSlug = cleanParts[4]
     ? Number.parseInt(cleanParts[4].split("-").pop() || "", 10)
