@@ -92,6 +92,7 @@ const VideoPlayerSection = () => {
 
   const { data: episodeData, isLoading: isLoadingData } = useGetEpisodeData(
     activeEpisodeId,
+    animeIdParam,
     !useFallback && activeEpisodeId.includes("watch/"),
   );
 
