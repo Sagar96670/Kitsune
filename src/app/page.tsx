@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import ContinueWatching from "@/components/continue-watching";
 import { useGetMovieBoxHome } from "@/query/get-moviebox-home";
@@ -44,6 +44,43 @@ function popularityValue(item: MediaList): number {
 
 export default function Home() {
   const { data, isLoading } = useGetMovieBoxHome();
+
+  // Use separate AniList catalogue queries so the editorial shelves are not
+  // copied from the same MovieBox homepage feed.
+  const topAnimeQuery = useQuery({
+    queryKey: ["HOME_TOP_ANIME"],
+    queryFn: async () => {
+      const response = await api.get<PaginatedResponse<MediaList>>("/popular", {
+        params: { page: 1, per_page: 50 },
+      });
+      return uniqueAnime(response.data.results || []);
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+  const newAnimeQuery = useQuery({
+    queryKey: ["HOME_NEW_ANIME"],
+    queryFn: async () => {
+      const response = await api.get<PaginatedResponse<MediaList>>("/new-anime", {
+        params: { page: 1, per_page: 50 },
+      });
+      return uniqueAnime(response.data.results || []);
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+  const topAnime = useMemo(() => topAnimeQuery.data || [], [topAnimeQuery.data]);
+  const topAnimeIds = useMemo(
+    () => new Set(topAnime.map((item) => String(item.id))),
+    [topAnime],
+  );
+  const newAnime = useMemo(
+    () => (newAnimeQuery.data || []).filter((item) => !topAnimeIds.has(String(item.id))),
+    [newAnimeQuery.data, topAnimeIds],
+  );
+
   const allAnimeQuery = useInfiniteQuery({
     queryKey: ["ALL_ANIME_CATALOGUE"],
     initialPageParam: 1,
@@ -71,9 +108,13 @@ export default function Home() {
   );
 
   const shelves = useMemo(() => {
-    const catalogueSections = sections.filter(
-      (section) => section.section.toLowerCase() !== "banner" && section.items.length > 0,
-    );
+    const catalogueSections = sections.filter((section) => {
+      const name = section.section.toLowerCase().trim();
+      return name !== "banner" &&
+        name !== "top anime" &&
+        name !== "new anime" &&
+        section.items.length > 0;
+    });
     const allAnime = uniqueAnime(catalogueSections.flatMap((section) => section.items));
     const generated: Array<{ section: string; count: number; items: MediaList[] }> = [];
     const addShelf = (section: string, items: MediaList[]) => {
@@ -84,11 +125,6 @@ export default function Home() {
     // Keep the API's own shelves first; add useful editorial shelves from the
     // same anime catalogue without mixing in live-action/movie catalogue data.
     const apiNames = new Set(catalogueSections.map((section) => section.section.toLowerCase()));
-    const newAnime = [...allAnime].sort((a, b) => dateValue(b) - dateValue(a));
-    if (!apiNames.has("new anime") && !apiNames.has("new releases")) {
-      addShelf("New Anime", newAnime.slice(0, 18));
-    }
-
     const episodeUpdates = allAnime
       .filter((item) => Number(item.episodes || (item as any).latestEpisode || (item as any).lastEpisode) > 0)
       .sort((a, b) => Number(b.episodes || (b as any).latestEpisode || (b as any).lastEpisode) -
@@ -119,6 +155,16 @@ export default function Home() {
     <div className="flex flex-col bg-[#121212]">
       <HeroSection spotlightAnime={banner} isDataLoading={isLoading} />
       <ContinueWatching loading={false} />
+      <AnimeSections
+        title="Top Anime"
+        animeList={topAnime}
+        loading={topAnimeQuery.isLoading}
+      />
+      <AnimeSections
+        title="New Anime"
+        animeList={newAnime}
+        loading={newAnimeQuery.isLoading}
+      />
       {shelves.map((section) => (
         <AnimeSections
           key={section.section}
