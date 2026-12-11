@@ -27,6 +27,7 @@ import { useAuthStore } from "@/store/auth-store";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
 import AnimeSections from "@/components/anime-sections";
+import AnimeEpisodes from "@/components/anime-episodes";
 import { useGetMovieBoxHome } from "@/query/get-moviebox-home";
 
 const SelectOptions: ISelectOptions[] = [
@@ -203,6 +204,17 @@ const Page = () => {
           </div>
         </Container>
       </div>
+      {!downloadInfo?.isMovie && (
+        <Container className="relative z-10 pb-8">
+          <section className="rounded-xl border border-white/10 bg-[#111119] p-4 sm:p-5">
+            <div className="mb-4">
+              <h2 className="text-xl font-bold text-white sm:text-2xl">Episodes</h2>
+              <p className="mt-1 text-sm text-gray-400">Choose an episode to start watching.</p>
+            </div>
+            <AnimeEpisodes animeId={String(slug)} />
+          </section>
+        </Container>
+      )}
       <div className="relative z-10 border-t border-white/10 bg-[#08080d] pb-10 pt-7">
         {(movieBoxHome?.sections || [])
           .filter((section) => !/banner|spotlight/i.test(section.section) && section.items.length > 0)
