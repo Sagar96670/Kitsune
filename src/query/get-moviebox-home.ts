@@ -28,6 +28,9 @@ function toMedia(item: any, section: string): MediaList | null {
     ? "MOVIE"
     : "TV";
   const year = Number(String(item.year || item.releaseDate || "").slice(0, 4)) || null;
+  const episodeCount = Number(item.episode_count ?? item.episodeCount ?? item.total_episodes ?? item.totalEpisodes ?? item.maxEp ?? item.latestEpisode ?? item.lastEpisode ?? 0) || null;
+  const popularity = Number(item.view_count ?? item.viewCount ?? item.views ?? item.hotScore ?? item.popularity ?? 0) || 0;
+  const updatedAt = item.updated_at ?? item.updatedAt ?? item.updateTime ?? item.releaseDate ?? null;
   return {
     id: Number(subjectId) || 0,
     slug,
@@ -38,15 +41,18 @@ function toMedia(item: any, section: string): MediaList | null {
     format,
     season: null,
     seasonYear: year,
-    episodes: null,
+    episodes: episodeCount,
     duration: null,
     status: "RELEASING",
     averageScore: rating,
     meanScore: rating,
-    popularity: 0,
+    popularity,
     favourites: 0,
     genres: Array.isArray(item.genres) ? item.genres.map(String) : item.genre ? String(item.genre).split(/[,|]/).map((g: string) => g.trim()).filter(Boolean) : item.badge ? [String(item.badge)] : [],
     source: "MovieBox",
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(popularity ? { views: popularity } : {}),
+    ...(episodeCount ? { latestEpisode: episodeCount } : {}),
     countryOfOrigin: "",
     isAdult: false,
     studios: { nodes: [] },
