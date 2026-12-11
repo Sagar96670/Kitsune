@@ -74,7 +74,7 @@ export default function RootLayout({
         <link rel="icon" href="/icon.png" type="image/png" sizes="192x192" />
       </head>
       <body
-        className={`${geistSans.className} antialiased max-w-[100vw] overflow-x-hidden`}
+        className={`${geistSans.className} antialiased max-w-[100vw] overflow-x-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0`}
       >
         <ThemeProvider
           attribute="class"
