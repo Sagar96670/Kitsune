@@ -124,7 +124,27 @@ const SearchResults = () => {
   };
 
   return (
-    <div className="flex flex-col gap-10 mt-28 lg:mt-36 pb-20 min-h-[75vh]">
+    <div className="flex flex-col gap-6 mt-28 lg:mt-36 pb-24 min-h-[75vh]">
+      <form onSubmit={submitSearch} role="search" className="w-full">
+        <div className="flex w-full items-center gap-3 rounded-xl border border-white/15 bg-slate-900/80 px-4 py-3 shadow-lg focus-within:border-[#e9376b] focus-within:ring-1 focus-within:ring-[#e9376b]">
+          <SearchIcon className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="Search anime or movies..."
+            aria-label="Search anime or movies"
+            className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-slate-400"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            className="shrink-0 bg-[#e9376b] text-white hover:bg-[#d92d60]"
+          >
+            Search
+          </Button>
+        </div>
+      </form>
       <div className="bg-slate-800/50 backdrop-blur-md border border-white/10 rounded-lg p-5 flex flex-col gap-5">
         <p className="text-lg font-semibold">Filters</p>
         <div className="flex flex-wrap gap-3">
