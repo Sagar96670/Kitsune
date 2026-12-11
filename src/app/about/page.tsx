@@ -1,6 +1,6 @@
 import Container from "@/components/container";
 import Link from "next/link";
-import { Github, MessageCircle, Search, Home } from "lucide-react";
+import { Code2, MessageCircle, Search, Home } from "lucide-react";
 
 export default function AboutPage() {
   return (
@@ -19,7 +19,7 @@ export default function AboutPage() {
             <Search className="size-5 text-pink-400" />Search titles
           </Link>
           <a href="https://github.com/Sagar96670/Kitsune" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 hover:bg-white/10">
-            <Github className="size-5 text-pink-400" />GitHub
+            <Code2 className="size-5 text-pink-400" />GitHub
           </a>
           <a href="https://discord.gg/6yAJ3XDHTt" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 hover:bg-white/10">
             <MessageCircle className="size-5 text-pink-400" />Community
