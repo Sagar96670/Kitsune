@@ -25,14 +25,14 @@ const WatchTrailer = ({ videoHref, inline = false }: { videoHref: string; inline
   if (inline) {
     const isDirectVideo = /\.(mp4|webm|m3u8)(\?|$)/i.test(videoHref);
     return (
-      <div className="absolute inset-0 h-full w-full overflow-hidden bg-black">
+      <div className="absolute inset-0 h-full w-full overflow-hidden bg-black [&>iframe]:block [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:border-0">
         {isDirectVideo ? (
           <video src={videoHref} controls playsInline preload="metadata" poster={undefined} className="h-full w-full object-contain" />
         ) : (
           <iframe
             src={embedUrl}
             title="Official trailer"
-            className="h-full w-full"
+            className="block h-full w-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
           />
