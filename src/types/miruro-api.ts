@@ -68,6 +68,9 @@ export interface MediaList {
   seasonYear: number | null;
   episodes: number | null;
   duration: number | null;
+  updatedAt?: string | number | null;
+  views?: number;
+  latestEpisode?: number;
   status: MediaStatus;
   averageScore: number | null;
   meanScore: number | null;
