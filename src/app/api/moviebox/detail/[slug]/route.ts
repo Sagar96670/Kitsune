@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { movieboxGet } from "@/lib/moviebox";
+import { isAnimeContent } from "@/lib/anime-only";
 
 export const revalidate = 300;
 
@@ -11,6 +12,11 @@ export async function GET(
     const { slug } = await context.params;
     if (!slug) return NextResponse.json({ error: "Missing MovieBox detail slug" }, { status: 400 });
     const data = await movieboxGet<any>(`/detail/${encodeURIComponent(slug)}`, 15000);
+    const payload = data?.data ?? data;
+    const subject = payload?.subject ?? payload;
+    if (!isAnimeContent(subject)) {
+      return NextResponse.json({ error: "Only anime series and anime movies are available on Kitsune." }, { status: 404 });
+    }
     return NextResponse.json(data, {
       headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
     });
