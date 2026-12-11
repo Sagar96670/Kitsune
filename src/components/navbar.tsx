@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,8 @@ const menuItems: Array<{ title: string; href?: string }> = [
 
 const NavBar = () => {
   const auth = useAuthStore();
+  const pathname = usePathname();
+  const isAnimeDetailPage = /^\\/anime\\/[^/]+\\/?$/.test(pathname);
   const { y } = useScrollPosition();
   const isHeaderSticky = y > 0;
 
