@@ -26,8 +26,8 @@ type IHeroSectionProps = {
 const HeroSection = (props: IHeroSectionProps) => {
   const [api, setApi] = React.useState<CarouselApi>();
 
-  if (props.isDataLoading || !props.spotlightAnime?.length)
-    return <LoadingSkeleton />;
+  if (props.isDataLoading) return <LoadingSkeleton />;
+  if (!props.spotlightAnime?.length) return null;
 
   return (
     <div className="h-[80vh] w-full relative">
