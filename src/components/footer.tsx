@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DiscordLogoIcon, GitHubLogoIcon } from "@radix-ui/react-icons";
+import { DiscordLogoIcon } from "@radix-ui/react-icons";
 import { Home, Search, Info, LogIn } from "lucide-react";
 import LoginPopoverButton from "@/components/login-popover-button";
 import { useAuthStore } from "@/store/auth-store";
@@ -65,9 +65,6 @@ const Footer = () => {
         </nav>
         <div className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
           <div className="flex items-center gap-5">
-            <a href="https://github.com/Sagar96670/Kitsune" target="_blank" rel="noreferrer" aria-label="GitHub" className="rounded-full p-2 hover:bg-white/10">
-              <GitHubLogoIcon width="23" height="23" />
-            </a>
             <a href="https://discord.gg/6yAJ3XDHTt" target="_blank" rel="noreferrer" aria-label="Discord" className="rounded-full p-2 hover:bg-white/10">
               <DiscordLogoIcon width="23" height="23" />
             </a>
