@@ -116,7 +116,6 @@ const VideoPlayerSection = () => {
 
   // Cleanly extract active provider, category, and episode number
   const cleanParts = activeEpisodeId.replace(/^\//, "").split("/");
-  const currentProviderName = cleanParts[1] || providerNames[0] || "";
   const activeCategory: "sub" | "dub" =
     cleanParts[3] === "dub" ? "dub" : "sub";
 
@@ -331,17 +330,6 @@ const VideoPlayerSection = () => {
     );
   }
 
-  const subProvidersForEp = providerNames.filter((pName) =>
-    (rawProviders[pName]?.episodes?.sub || []).some(
-      (ep: any) => Number(ep.number) === currentEpNumber,
-    ),
-  );
-  const dubProvidersForEp = providerNames.filter((pName) =>
-    (rawProviders[pName]?.episodes?.dub || []).some(
-      (ep: any) => Number(ep.number) === currentEpNumber,
-    ),
-  );
-
   const nextAiring = allEpisodesData?.nextAiringEpisode;
   const nextAiringDays = nextAiring
     ? Math.floor(nextAiring.timeUntilAiring / 86400)
@@ -365,14 +353,8 @@ const VideoPlayerSection = () => {
           serversData={{
             episodeId: activeEpisodeId,
             episodeNo: String(currentEpNumber),
-            sub: subProvidersForEp.map((p, idx) => ({
-              serverId: idx + 1,
-              serverName: p,
-            })),
-            dub: dubProvidersForEp.map((p, idx) => ({
-              serverId: idx + 1,
-              serverName: p,
-            })),
+            sub: [],
+            dub: [],
             raw: [],
           }}
           animeInfo={{
