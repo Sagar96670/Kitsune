@@ -182,7 +182,7 @@ const Page = () => {
               {anime.anime.moreInfo.premiered && anime.anime.moreInfo.premiered !== "N/A" && (
                 <span className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-200">{anime.anime.moreInfo.premiered}</span>
               )}
-              {anime.anime.moreInfo.languages?.map((language) => <span key={language} className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-200">{language.replace(/\\s*dub$/i, "")}</span>)}
+              {anime.anime.moreInfo.languages?.map((language) => <span key={language} className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-200">{language.replace(/\s*dub$/i, "")}</span>)}
             </div>
             {!!anime.anime.moreInfo.genres.length && (
               <div className="flex flex-wrap gap-2">{anime.anime.moreInfo.genres.map((genre) => <span key={genre} className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-300">{genre}</span>)}</div>
