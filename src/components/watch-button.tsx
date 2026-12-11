@@ -24,7 +24,7 @@ const WatchButton = () => {
           ? `${ROUTES.WATCH}?anime=${animeId}`
           : `${ROUTES.WATCH}?anime=${animeId}&episode=${latestEpisodeWatched}`
       }
-      className="max-w-fit text-base"
+      className="mx-auto flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-xl px-8 text-lg font-semibold shadow-lg shadow-pink-500/15"
       LeftIcon={CirclePlay}
     >
       {hasWatchedAnime ? "Continue Watching" : "Start Watching"}
