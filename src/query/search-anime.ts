@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { ISuggestionAnime, Type } from "@/types/anime";
+import { isAnimeContent } from "@/lib/anime-only";
 import { useQuery } from "@tanstack/react-query";
 
 const searchAnime = async (q: string): Promise<ISuggestionAnime[]> => {
@@ -11,7 +12,7 @@ const searchAnime = async (q: string): Promise<ISuggestionAnime[]> => {
   const items = Array.isArray(payload.items) ? payload.items : [];
   return items
     .map((raw: any) => raw?.subject || raw)
-    .filter((item: any) => item?.slug || item?.detailPath)
+    .filter((item: any) => (item?.slug || item?.detailPath) && isAnimeContent(item))
     .slice(0, 8)
     .map((item: any) => ({
       id: String(item.slug || item.detailPath),
