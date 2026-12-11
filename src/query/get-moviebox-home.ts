@@ -14,25 +14,27 @@ export interface MovieBoxHomeResponse {
 }
 
 function toMedia(item: any, section: string): MediaList | null {
-  if (!item?.slug || !item?.subject_id || !item?.name) return null;
-  const poster = String(item.poster_url || "");
+  const slug = String(item.slug || item.detailPath || item.detail_path || "");
+  const subjectId = String(item.subject_id || item.subjectId || item.subjectID || "");
+  const title = String(item.name || item.title || item.subjectName || "");
+  if (!slug || !subjectId || !title) return null;
+  const poster = String(item.poster_url || item.poster || item.cover?.url || item.image?.url || "");
   const ratingValue = Number(item.rating);
   const rating = Number.isFinite(ratingValue) && ratingValue > 0
     ? Math.round(ratingValue <= 10 ? ratingValue * 10 : ratingValue)
     : null;
-  const title = String(item.name);
   const sectionName = section.toLowerCase();
   const format: MediaFormat = Number(item.subjectType ?? item.subject_type) === 1 || sectionName.includes("movie")
     ? "MOVIE"
     : "TV";
-  const year = Number(String(item.year || "").slice(0, 4)) || null;
+  const year = Number(String(item.year || item.releaseDate || "").slice(0, 4)) || null;
   return {
-    id: Number(item.subject_id) || 0,
-    slug: String(item.slug),
-    subjectId: String(item.subject_id),
+    id: Number(subjectId) || 0,
+    slug,
+    subjectId,
     title: { english: title, romaji: title, native: null },
     coverImage: { large: poster, extraLarge: poster, color: null },
-    bannerImage: poster || null,
+    bannerImage: String(item.backdrop_url || item.thumbnail || poster) || null,
     format,
     season: null,
     seasonYear: year,
@@ -43,7 +45,7 @@ function toMedia(item: any, section: string): MediaList | null {
     meanScore: rating,
     popularity: 0,
     favourites: 0,
-    genres: item.badge ? [String(item.badge)] : [],
+    genres: Array.isArray(item.genres) ? item.genres.map(String) : item.genre ? String(item.genre).split(/[,|]/).map((g: string) => g.trim()).filter(Boolean) : item.badge ? [String(item.badge)] : [],
     source: "MovieBox",
     countryOfOrigin: "",
     isAdult: false,
