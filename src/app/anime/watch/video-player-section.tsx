@@ -9,26 +9,14 @@ const KitsunePlayer = dynamic(() => import("@/components/kitsune-player"), {
 });
 import { useGetEpisodeData } from "@/query/get-episode-data";
 import {
-  Captions,
-  Mic,
   AlertCircle,
-  ShieldCheck,
-  Download,
-  ExternalLink,
 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 import { useGetAllEpisodes } from "@/query/get-all-episodes";
 import useBookMarks from "@/hooks/use-get-bookmark";
 import { useGetSourceAvailable } from "@/query/get-source-available";
-import {
-  COMPANION_DOWNLOAD_URL,
-  COMPANION_UI_URL,
-  detectLocalProxy,
-} from "@/lib/local-proxy";
 
 const VideoPlayerSection = () => {
   const searchParams = useSearchParams();
@@ -40,12 +28,6 @@ const VideoPlayerSection = () => {
   const { data: isSourceAvailable } = useGetSourceAvailable();
   const { data: allEpisodesData, isLoading: isLoadingEpisodes } =
     useGetAllEpisodes(animeIdParam);
-
-  const [localProxyActive, setLocalProxyActive] = useState<boolean>(false);
-
-  useEffect(() => {
-    detectLocalProxy().then(setLocalProxyActive);
-  }, []);
 
   // Match episode number from ?ep= parameter if present
   const targetEpByNumber =
@@ -373,7 +355,7 @@ const VideoPlayerSection = () => {
       {isFallbackActive || !episodeData ? (
         <div className="relative w-full aspect-video min-h-[20vh] sm:min-h-[30vh] md:min-h-[40vh] lg:min-h-[60vh] max-h-[500px] bg-black overflow-hidden rounded-xl border border-slate-800 flex flex-col items-center justify-center gap-3 text-center p-6">
           <AlertCircle className="h-10 w-10 text-red-400" />
-          <p className="font-semibold text-white">MovieBox stream unavailable</p>
+          <p className="font-semibold text-white">Video stream unavailable</p>
           <p className="text-sm text-gray-400">No playable stream was returned for this episode. Try another episode or retry after the source is available.</p>
         </div>
       ) : (
@@ -402,132 +384,6 @@ const VideoPlayerSection = () => {
           autoSkip={autoSkip}
           onError={tryNextProviderOrFallback}
         />
-      )}
-
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full p-5 bg-[#0f172a] border border-slate-800 rounded-xl">
-        <div className="flex flex-col gap-3 w-full md:w-auto">
-          {subProvidersForEp.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Captions className="text-red-400 h-4 w-4 shrink-0" />
-              <p className="font-bold text-xs text-gray-300 tracking-wider">
-                SERVERS (SUB):
-              </p>
-              {subProvidersForEp.map((pName) => {
-                const isActive =
-                  !isFallbackActive &&
-                  currentProviderName.toLowerCase() === pName.toLowerCase() &&
-                  activeCategory === "sub";
-
-                return (
-                  <Button
-                    size="sm"
-                    key={`sub-${pName}`}
-                    className={`uppercase font-bold text-xs px-3 transition-all ${
-                      isActive
-                        ? "bg-[#e9376b] text-white shadow-md ring-2 ring-[#e9376b]/40 scale-105"
-                        : "bg-slate-800/80 text-gray-300 hover:bg-slate-700 hover:text-white"
-                    }`}
-                    onClick={() => handleProviderSelect(pName, "sub")}
-                  >
-                    {pName}
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-
-          {dubProvidersForEp.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Mic className="text-green-400 h-4 w-4 shrink-0" />
-              <p className="font-bold text-xs text-gray-300 tracking-wider">
-                SERVERS (DUB):
-              </p>
-              {dubProvidersForEp.map((pName) => {
-                const isActive =
-                  !isFallbackActive &&
-                  currentProviderName.toLowerCase() === pName.toLowerCase() &&
-                  activeCategory === "dub";
-
-                return (
-                  <Button
-                    size="sm"
-                    key={`dub-${pName}`}
-                    className={`uppercase font-bold text-xs px-3 transition-all ${
-                      isActive
-                        ? "bg-green-600 text-white shadow-md ring-2 ring-green-500/40 scale-105"
-                        : "bg-slate-800/80 text-gray-300 hover:bg-slate-700 hover:text-white"
-                    }`}
-                    onClick={() => handleProviderSelect(pName, "dub")}
-                  >
-                    {pName}
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-sm shrink-0 self-start md:self-auto">
-          {localProxyActive && (
-            <a
-              href={COMPANION_UI_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 hover:bg-emerald-900/60 transition-colors"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Companion Active
-              <ExternalLink className="h-3 w-3 opacity-75" />
-            </a>
-          )}
-          {!isFallbackActive && (
-            <div className="flex flex-row items-center space-x-2">
-              <Switch
-                checked={autoSkip}
-                onCheckedChange={(e) => onHandleAutoSkipChange(e)}
-                id="auto-skip"
-              />
-              <p>Auto Skip</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {isFallbackActive && (
-        <Alert
-          variant="destructive"
-          className="border-amber-800/80 bg-amber-950/40 text-amber-200 rounded-xl"
-        >
-          <AlertCircle className="h-4 w-4 text-amber-400" />
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-            <div>
-              <AlertTitle className="font-bold">
-                Fallback Video Player Activated
-              </AlertTitle>
-              <AlertDescription className="text-xs text-amber-200/80 mt-1">
-                The primary video player is unavailable for this stream.
-                Download the{" "}
-                <strong className="text-amber-100">Kitsune Companion</strong>{" "}
-                app for a smooth, ad-free experience in the primary player.
-              </AlertDescription>
-            </div>
-            <Button
-              asChild
-              size="sm"
-              className="shrink-0 bg-[#e9376b] hover:bg-[#d42d5e] text-white font-semibold text-xs px-3.5 h-8 shadow-sm"
-            >
-              <a
-                href={COMPANION_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download Companion App
-              </a>
-            </Button>
-          </div>
-        </Alert>
       )}
 
       {nextAiring && nextAiring.timeUntilAiring > 0 && (
