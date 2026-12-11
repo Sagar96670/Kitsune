@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Search as SearchIcon } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import AnimeCard from "@/components/anime-card";
 
@@ -32,6 +33,8 @@ const SearchResults = () => {
 
   const { data: searchResults, isLoading } = useGetSearchAnimeResults(params);
 
+  const [searchText, setSearchText] = React.useState(params.q.replace(/^"+|"+$/g, ""));
+
   const [filters, setFilters] = React.useState<SearchAnimeParams>({
     q: params.q,
     page: params.page,
@@ -45,6 +48,7 @@ const SearchResults = () => {
   });
 
   React.useEffect(() => {
+    setSearchText(params.q.replace(/^"+|"+$/g, ""));
     setFilters({
       q: params.q,
       page: params.page,
@@ -57,6 +61,12 @@ const SearchResults = () => {
       genres: params.genres || "",
     });
   }, [params]);
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = searchText.trim();
+    router.push(value ? `/search?q=${encodeURIComponent(value)}` : "/search");
+  };
 
   const handleNextPage = () => {
     if (searchResults?.hasNextPage) {
