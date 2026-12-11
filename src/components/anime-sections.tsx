@@ -69,7 +69,8 @@ const AnimeSections = ({
         >
           {loadingMore ? "Loading anime..." : "Load More"}
         </button>
-      )}\n      {onPageChange && (
+      )}
+      {onPageChange && (
         <div className="flex items-center justify-end w-full gap-3 mt-4">
           <Button
             onClick={() => onPageChange(Math.max(page - 1, 1))}
