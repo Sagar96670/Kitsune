@@ -132,8 +132,8 @@ const SearchResults = () => {
             type="search"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Search anime or movies..."
-            aria-label="Search anime or movies"
+            placeholder="Search anime..."
+            aria-label="Search anime"
             className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-slate-400"
           />
           <Button
