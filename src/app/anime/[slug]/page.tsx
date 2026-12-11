@@ -26,6 +26,8 @@ import Loading from "@/app/loading";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "sonner";
 import useBookMarks from "@/hooks/use-get-bookmark";
+import AnimeSections from "@/components/anime-sections";
+import { useGetMovieBoxHome } from "@/query/get-moviebox-home";
 
 const SelectOptions: ISelectOptions[] = [
   {
@@ -58,6 +60,7 @@ const SelectOptions: ISelectOptions[] = [
 const Page = () => {
   const { slug } = useParams();
   const { data: anime, isLoading } = useGetAnimeDetails(slug as string);
+  const { data: movieBoxHome, isLoading: homeLoading } = useGetMovieBoxHome();
   const { auth } = useAuthStore();
   const { bookmarks, createOrUpdateBookMark } = useBookMarks({
     animeID: slug as string,
@@ -199,6 +202,19 @@ const Page = () => {
             </div>
           </div>
         </Container>
+      </div>
+      <div className="relative z-10 border-t border-white/10 bg-[#08080d] pb-10 pt-7">
+        {(movieBoxHome?.sections || [])
+          .filter((section) => !/banner|spotlight/i.test(section.section) && section.items.length > 0)
+          .slice(0, 4)
+          .map((section) => (
+            <AnimeSections
+              key={`detail-${section.section}`}
+              title={section.section}
+              animeList={section.items.filter((item) => String(item.slug) !== String(slug))}
+              loading={homeLoading}
+            />
+          ))}
       </div>
       {downloadOpen && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setDownloadOpen(false)}>
