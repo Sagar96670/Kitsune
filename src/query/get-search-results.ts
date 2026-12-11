@@ -2,6 +2,7 @@ import { SEARCH_ANIME } from "@/constants/query-keys";
 import { api } from "@/lib/api";
 import { IAnimeSearch, SearchAnimeParams, Type } from "@/types/anime";
 import { MediaList, PaginatedResponse } from "@/types/miruro-api";
+import { isAnimeContent } from "@/lib/anime-only";
 import { useQuery } from "@tanstack/react-query";
 
 const searchAnime = async (params: SearchAnimeParams): Promise<IAnimeSearch> => {
@@ -14,7 +15,7 @@ const searchAnime = async (params: SearchAnimeParams): Promise<IAnimeSearch> => 
   const rawItems = Array.isArray(data.items) ? data.items : [];
   const results = rawItems
     .map((raw: any) => raw?.subject || raw)
-    .filter((item: any) => item?.slug || item?.detailPath)
+    .filter((item: any) => (item?.slug || item?.detailPath) && isAnimeContent(item))
     .map((item: any) => ({
       id: String(item.slug || item.detailPath),
       name: String(item.name || item.title || "Untitled"),
