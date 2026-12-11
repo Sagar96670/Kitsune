@@ -163,8 +163,8 @@ const Page = () => {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] scale-110 bg-cover bg-center opacity-35 blur-2xl" style={{ backgroundImage: `url("${anime.anime.info.poster}")` }} />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[680px] bg-gradient-to-b from-black/35 via-[#08080d]/70 to-[#08080d]" />
       <div className="relative z-10 w-full">
-        <div className="mx-auto w-full max-w-5xl px-3 pt-3 md:px-6">
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl">
+        <div className="mx-auto w-full max-w-5xl px-3 pt-4 md:px-6">
+          <div className="relative isolate block aspect-video min-h-[190px] w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl sm:min-h-0">
             {anime.anime.info.promotionalVideos[0]?.source ? (
               <WatchTrailer videoHref={anime.anime.info.promotionalVideos[0].source} inline />
             ) : (
@@ -177,15 +177,15 @@ const Page = () => {
             <h1 className="text-2xl font-extrabold leading-tight md:text-4xl">{anime.anime.info.name}</h1>
             <div className="flex flex-wrap items-center gap-2">
               {anime.anime.info.stats.rating && anime.anime.info.stats.rating !== "N/A" && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/15 px-3 py-2 text-sm font-semibold text-amber-300"><Star className="size-4 fill-current" /> Rating {anime.anime.info.stats.rating}</span>
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/15 px-2.5 py-1.5 text-xs font-semibold text-amber-300"><Star className="size-4 fill-current" /> Rating {anime.anime.info.stats.rating}</span>
               )}
               {anime.anime.moreInfo.premiered && anime.anime.moreInfo.premiered !== "N/A" && (
-                <span className="rounded-lg bg-white/10 px-3 py-2 text-sm text-gray-200">{anime.anime.moreInfo.premiered}</span>
+                <span className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-200">{anime.anime.moreInfo.premiered}</span>
               )}
-              {anime.anime.moreInfo.languages?.map((language) => <span key={language} className="rounded-lg bg-white/10 px-3 py-2 text-sm text-gray-200">{language}</span>)}
+              {anime.anime.moreInfo.languages?.map((language) => <span key={language} className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-200">{language.replace(/\\s*dub$/i, "")}</span>)}
             </div>
             {!!anime.anime.moreInfo.genres.length && (
-              <div className="flex flex-wrap gap-2">{anime.anime.moreInfo.genres.map((genre) => <span key={genre} className="rounded-lg bg-white/10 px-3 py-2 text-sm text-gray-300">{genre}</span>)}</div>
+              <div className="flex flex-wrap gap-2">{anime.anime.moreInfo.genres.map((genre) => <span key={genre} className="rounded-md bg-white/10 px-2.5 py-1.5 text-xs text-gray-300">{genre}</span>)}</div>
             )}
             <div className="flex flex-wrap gap-3">
               <WatchButton />
