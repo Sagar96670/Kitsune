@@ -30,6 +30,9 @@ const AnimeSections = ({
   page = 1,
   hasNextPage = false,
   onPageChange,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: Props) => {
   if (loading) return <LoadingSkeleton />;
   if (!animeList?.length) return null;
@@ -57,7 +60,16 @@ const AnimeSections = ({
           );
         })}
       </div>
-      {onLoadMore && hasMore && (\n        <button\n          type="button"\n          onClick={onLoadMore}\n          disabled={loadingMore}\n          className="mt-3 rounded-full border border-pink-500/50 bg-pink-600 px-8 py-3 font-semibold text-white transition hover:bg-pink-500 disabled:cursor-wait disabled:opacity-60"\n        >\n          {loadingMore ? "Loading anime..." : "Load More"}\n        </button>\n      )}\n      {onPageChange && (
+      {onLoadMore && hasMore && (
+        <button
+          type="button"
+          onClick={onLoadMore}
+          disabled={loadingMore}
+          className="mt-3 rounded-full border border-pink-500/50 bg-pink-600 px-8 py-3 font-semibold text-white transition hover:bg-pink-500 disabled:cursor-wait disabled:opacity-60"
+        >
+          {loadingMore ? "Loading anime..." : "Load More"}
+        </button>
+      )}\n      {onPageChange && (
         <div className="flex items-center justify-end w-full gap-3 mt-4">
           <Button
             onClick={() => onPageChange(Math.max(page - 1, 1))}
