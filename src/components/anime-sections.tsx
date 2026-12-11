@@ -18,6 +18,9 @@ type Props = {
   page?: number;
   hasNextPage?: boolean;
   onPageChange?: (newPage: number) => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
 };
 
 const AnimeSections = ({
@@ -54,7 +57,7 @@ const AnimeSections = ({
           );
         })}
       </div>
-      {onPageChange && (
+      {onLoadMore && hasMore && (\n        <button\n          type="button"\n          onClick={onLoadMore}\n          disabled={loadingMore}\n          className="mt-3 rounded-full border border-pink-500/50 bg-pink-600 px-8 py-3 font-semibold text-white transition hover:bg-pink-500 disabled:cursor-wait disabled:opacity-60"\n        >\n          {loadingMore ? "Loading anime..." : "Load More"}\n        </button>\n      )}\n      {onPageChange && (
         <div className="flex items-center justify-end w-full gap-3 mt-4">
           <Button
             onClick={() => onPageChange(Math.max(page - 1, 1))}
