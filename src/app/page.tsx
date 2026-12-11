@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import ContinueWatching from "@/components/continue-watching";
 import { useGetMovieBoxHome } from "@/query/get-moviebox-home";
 import dynamic from "next/dynamic";
 import RecentCommentsSection from "@/components/recent-comments-section";
-import type { MediaList } from "@/types/miruro-api";
+import type { MediaList, PaginatedResponse } from "@/types/miruro-api";
 
 const HeroSection = dynamic(() => import("@/components/hero-section"));
 const AnimeSections = dynamic(() => import("@/components/anime-sections"));
@@ -42,6 +44,25 @@ function popularityValue(item: MediaList): number {
 
 export default function Home() {
   const { data, isLoading } = useGetMovieBoxHome();
+  const allAnimeQuery = useInfiniteQuery({
+    queryKey: ["ALL_ANIME_CATALOGUE"],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const response = await api.get<PaginatedResponse<MediaList>>("/search", {
+        params: { page: pageParam, per_page: 50 },
+      });
+      return response.data;
+    },
+    getNextPageParam: (lastPage) => lastPage.hasNextPage ? lastPage.page + 1 : undefined,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+  const allAnimeCatalogue = useMemo(
+    () => uniqueAnime(allAnimeQuery.data?.pages.flatMap((page) => page.results) || []),
+    [allAnimeQuery.data],
+  );
   const sections = data?.sections || [];
 
   const banner = useMemo(
@@ -111,6 +132,14 @@ export default function Home() {
           Anime catalogue is temporarily unavailable. Please try again shortly.
         </div>
       )}
+      <AnimeSections
+        title="All Anime & Anime Movies"
+        animeList={allAnimeCatalogue}
+        loading={allAnimeQuery.isLoading}
+        hasMore={Boolean(allAnimeQuery.hasNextPage)}
+        loadingMore={allAnimeQuery.isFetchingNextPage}
+        onLoadMore={() => allAnimeQuery.fetchNextPage()}
+      />
       <RecentCommentsSection />
     </div>
   );
