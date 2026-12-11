@@ -2,7 +2,6 @@ import "./globals.css";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
-import NavBar from "@/components/navbar";
 import Footer from "@/components/footer";
 import Script from "next/script";
 import QueryProvider from "@/providers/query-provider";
@@ -84,7 +83,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <QueryProvider>
-            <NavBar />
             {children}
             <Footer />
           </QueryProvider>
