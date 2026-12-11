@@ -11,7 +11,7 @@ export async function GET(
     const { slug } = await context.params;
     const rawId = String(slug[0] || "");
     const animeId = Number(rawId);
-    const result = /^\\d+$/.test(rawId) && Number.isInteger(animeId) && animeId > 0
+    const result = /^\d+$/.test(rawId) && Number.isInteger(animeId) && animeId > 0
       ? await resolveMovieBoxEpisodes(animeId)
       : await resolveMovieBoxEpisodesBySlug(rawId);
     return NextResponse.json({
