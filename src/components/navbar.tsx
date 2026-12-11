@@ -41,7 +41,7 @@ const menuItems: Array<{ title: string; href?: string }> = [
 const NavBar = () => {
   const auth = useAuthStore();
   const pathname = usePathname();
-  const isAnimeDetailPage = /^\\/anime\\/[^/]+\\/?$/.test(pathname);
+  const isAnimeDetailPage = pathname.startsWith("/anime/") && pathname.split("/").filter(Boolean).length === 2;
   const { y } = useScrollPosition();
   const isHeaderSticky = y > 0;
 
