@@ -22,11 +22,9 @@ function toMedia(item: any, section: string): MediaList | null {
     : null;
   const title = String(item.name);
   const sectionName = section.toLowerCase();
-  const format: MediaFormat = sectionName.includes("movie")
+  const format: MediaFormat = Number(item.subjectType ?? item.subject_type) === 1 || sectionName.includes("movie")
     ? "MOVIE"
-    : sectionName.includes("animation") || sectionName.includes("anime")
-      ? "TV"
-      : "TV";
+    : "TV";
   const year = Number(String(item.year || "").slice(0, 4)) || null;
   return {
     id: Number(item.subject_id) || 0,
