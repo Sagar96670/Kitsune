@@ -1,151 +1,105 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
-import { Input } from "./ui/input";
-import { Search } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import EpisodeCard from "./common/episode-card";
 import { useGetAllEpisodes } from "@/query/get-all-episodes";
 import { Episode } from "@/types/episodes";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
+import { Input } from "./ui/input";
 
-type Props = {
-  animeId: string;
-};
+type Props = { animeId: string };
 
 const AnimeEpisodes = ({ animeId }: Props) => {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [allEpisodes, setAllEpisodes] = useState<Episode[]>([]);
-  const [ranges, setRanges] = useState<string[]>([]);
-  const [selectedRange, setSelectedRange] = useState<string>("");
-
-  const { data, isLoading } = useGetAllEpisodes(animeId);
+  const [search, setSearch] = useState("");
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const { data, isLoading, isError } = useGetAllEpisodes(animeId);
 
   useEffect(() => {
-    if (data) {
-      const episodes = data.episodes;
-      setAllEpisodes(episodes);
-
-      if (episodes.length > 50) {
-        // Calculate ranges
-        const rangesArray = [];
-        for (let i = 0; i < episodes.length; i += 50) {
-          const start = i + 1;
-          const end = Math.min(i + 50, episodes.length);
-          rangesArray.push(`${start}-${end}`);
-        }
-        setRanges(rangesArray);
-        setSelectedRange(rangesArray[0]);
-
-        // Filter the first range directly from episodes
-        const filteredEpisodes = episodes.filter(
-          (_, index) => index + 1 >= 1 && index + 1 <= 50,
-        );
-        setEpisodes(filteredEpisodes);
-      } else {
-        setEpisodes(episodes);
-      }
-    }
+    if (data?.episodes) setAllEpisodes(data.episodes);
   }, [data]);
 
-  const handleRangeChange = (range: string) => {
-    setSelectedRange(range);
-
-    const [start, end] = range.split("-").map(Number);
-    const filteredEpisodes = allEpisodes.filter(
-      (_, index) => index + 1 >= start && index + 1 <= end,
+  const visibleEpisodes = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return allEpisodes;
+    return allEpisodes.filter((episode) =>
+      String(episode.number).includes(query) ||
+      episode.title.toLowerCase().includes(query) ||
+      `episode ${episode.number}`.includes(query)
     );
-    setEpisodes(filteredEpisodes);
-  };
+  }, [allEpisodes, search]);
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const query = e.target.value.toLowerCase();
-    if (!query) {
-      // Reset episodes to the selected range
-      const [start, end] = selectedRange.split("-").map(Number);
-      const filteredEpisodes = allEpisodes.filter(
-        (_, index) => index + 1 >= start && index + 1 <= end,
-      );
-      setEpisodes(filteredEpisodes);
-    } else {
-      const filteredEpisodes = episodes.filter((episode, index) => {
-        return (
-          (index + 1).toString().includes(query) ||
-          episode.title.toLowerCase().includes(query) ||
-          "episode".includes(query.trim())
-        );
-      });
-      setEpisodes(filteredEpisodes);
-    }
+  const scroll = (direction: "left" | "right") => {
+    scrollerRef.current?.scrollBy({
+      left: direction === "left" ? -280 : 280,
+      behavior: "smooth",
+    });
   };
 
   return (
-    <>
-      <div className="flex w-full items-center justify-between">
-        <h3 className="text-xl font-semibold">Episodes</h3>
-        <div className="flex items-center gap-2">
-          {ranges.length > 0 && (
-            <Select onValueChange={handleRangeChange} value={selectedRange}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue
-                  className="text-white"
-                  placeholder="Select Range"
-                />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {ranges.map((range) => (
-                    <SelectItem key={range} value={range}>
-                      {range}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          )}
-          <div className="relative max-w-[21.875rem] ">
-            <Search className="absolute inset-y-0 left-2 m-auto h-4 w-4" />
-            <Input
-              placeholder="Search for episode..."
-              className=" w-full pl-8 text-white border-white"
-              onChange={handleSearch}
-            />
-          </div>
+    <div className="w-full min-w-0">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search episode number..."
+            className="h-11 w-full border-white/15 bg-[#09090f] pl-10 text-white"
+          />
         </div>
       </div>
-      <div className="grid lg:grid-cols-5 grid-cols-4 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-9 w-full gap-5 content-center">
-        {episodes.map((episode, idx) => (
-          <EpisodeCard
-            episode={episode}
-            key={idx}
-            className="self-center justify-self-center"
-            animeId={animeId}
-          />
-        ))}
-        {!episodes.length && !isLoading && (
-          <div className="lg:col-span-5 col-span-2 sm:col-span-3 md:col-span-4 xl:col-span-6 2xl:col-span-7 flex items-center justify-center py-10 bg-slate-900 rounded-md">
-            No Episodes
-          </div>
-        )}
-        {isLoading &&
-          Array.from({ length: 14 }).map((_, idx) => (
-            <div
-              key={idx}
-              className={cn([
-                "h-[6.25rem] rounded-lg cursor-pointer w-full flex items-center justify-center animate-pulse bg-slate-800",
-                "self-center justify-self-center",
-              ])}
-            ></div>
+
+      {isLoading ? (
+        <div className="flex gap-3 overflow-hidden">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="h-20 w-32 shrink-0 animate-pulse rounded-lg bg-slate-800" />
           ))}
-      </div>
-    </>
+        </div>
+      ) : visibleEpisodes.length > 0 ? (
+        <div className="relative">
+          <button
+            type="button"
+            aria-label="Scroll episodes left"
+            onClick={() => scroll("left")}
+            className="absolute -left-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#09090f]/95 text-white shadow-lg sm:-left-3"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div
+            ref={scrollerRef}
+            className="flex w-full snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {visibleEpisodes.map((episode) => (
+              <div key={episode.episodeId} className="w-[132px] shrink-0 snap-start sm:w-[150px]">
+                <EpisodeCard
+                  episode={episode}
+                  animeId={animeId}
+                  variant="list"
+                  className="min-h-[76px] w-full"
+                />
+                <p className="mt-1 text-center text-xs font-semibold text-gray-400">
+                  Episode {episode.number}
+                </p>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Scroll episodes right"
+            onClick={() => scroll("right")}
+            className="absolute -right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#09090f]/95 text-white shadow-lg sm:-right-3"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-lg bg-slate-900/70 px-4 py-8 text-center text-gray-300">
+          {isError ? "Episodes load nahi ho paaye. Thodi der baad dobara try karein." : search ? "No matching episodes" : "No episodes available for this title."}
+        </div>
+      )}
+    </div>
   );
 };
 
