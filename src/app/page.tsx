@@ -28,13 +28,6 @@ function uniqueAnime(items: MediaList[]): MediaList[] {
   });
 }
 
-function dateValue(item: MediaList): number {
-  const raw = (item as any).updatedAt || (item as any).releaseDate || (item as any).publishTime || "";
-  const parsed = typeof raw === "number" ? raw : Date.parse(String(raw));
-  if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  return item.seasonYear ? new Date(item.seasonYear, 0, 1).getTime() : 0;
-}
-
 function popularityValue(item: MediaList): number {
   const raw = (item as any).views ?? (item as any).viewCount ??
     (item as any).hotScore ?? (item as any).popularity ?? 0;
@@ -124,7 +117,6 @@ export default function Home() {
 
     // Keep the API's own shelves first; add useful editorial shelves from the
     // same anime catalogue without mixing in live-action/movie catalogue data.
-    const apiNames = new Set(catalogueSections.map((section) => section.section.toLowerCase()));
     const episodeUpdates = allAnime
       .filter((item) => Number(item.episodes || (item as any).latestEpisode || (item as any).lastEpisode) > 0)
       .sort((a, b) => Number(b.episodes || (b as any).latestEpisode || (b as any).lastEpisode) -
